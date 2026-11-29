@@ -13,3 +13,8 @@ export type GameState = {
   votes: Record<string, string>;
   winner: "group" | "imposter" | null;
 };
+
+export type Action =
+  | { type: "answer"; playerId: string; text: string }
+  | { type: "startVoting" }
+  | { type: "vote"; playerId: string; targetId: string };

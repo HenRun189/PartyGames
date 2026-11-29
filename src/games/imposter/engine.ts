@@ -1,5 +1,5 @@
 import type { QuestionPair } from "@/content/imposter/categories";
-import type { GameState, Player } from "./types";
+import type { Action, GameState, Player } from "./types";
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 10;
@@ -36,4 +36,46 @@ export function createGame(
     votes: {},
     winner: null,
   };
+}
+
+export const MAX_ANSWER_LENGTH = 200;
+
+function isPlayer(state: GameState, id: string): boolean {
+  return state.players.some((p) => p.id === id);
+}
+
+/** Wer hat die meisten Stimmen? Bei Gleichstand an der Spitze gewinnt der Imposter. */
+function decideWinner(state: GameState, votes: Record<string, string>): "group" | "imposter" {
+  const counts: Record<string, number> = {};
+  for (const target of Object.values(votes)) counts[target] = (counts[target] ?? 0) + 1;
+  const max = Math.max(...Object.values(counts));
+  const top = Object.keys(counts).filter((id) => counts[id] === max);
+  return top.length === 1 && top[0] === state.imposterId ? "group" : "imposter";
+}
+
+/** Reine, unveränderliche Zustandsänderung. Ungültige Aktionen geben den State unverändert zurück. */
+export function reduce(state: GameState, action: Action): GameState {
+  switch (action.type) {
+    case "answer": {
+      if (state.phase !== "answering") return state;
+      if (!isPlayer(state, action.playerId)) return state;
+      if (Object.hasOwn(state.answers, action.playerId)) return state;
+      const text = action.text.trim().slice(0, MAX_ANSWER_LENGTH);
+      if (text === "") return state;
+      const answers = { ...state.answers, [action.playerId]: text };
+      const done = state.players.every((p) => Object.hasOwn(answers, p.id));
+      return { ...state, answers, phase: done ? "reveal" : "answering" };
+    }
+    case "startVoting":
+      return state.phase === "reveal" ? { ...state, phase: "voting" } : state;
+    case "vote": {
+      if (state.phase !== "voting") return state;
+      if (!isPlayer(state, action.playerId) || !isPlayer(state, action.targetId)) return state;
+      if (action.playerId === action.targetId) return state;
+      if (Object.hasOwn(state.votes, action.playerId)) return state;
+      const votes = { ...state.votes, [action.playerId]: action.targetId };
+      if (!state.players.every((p) => Object.hasOwn(votes, p.id))) return { ...state, votes };
+      return { ...state, votes, phase: "result", winner: decideWinner(state, votes) };
+    }
+  }
 }
