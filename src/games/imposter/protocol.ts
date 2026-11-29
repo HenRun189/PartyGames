@@ -3,7 +3,7 @@ import type { Player } from "./types";
 import type { PlayerView } from "./view";
 
 export type ClientMessage =
-  | { type: "join"; playerId: string; name: string }
+  | { type: "join"; playerId: string; secret: string; name: string }
   | { type: "start"; categoryId: string; mode?: Mode }
   | { type: "answer"; text: string }
   | { type: "startVoting" }
@@ -16,6 +16,8 @@ export type ServerMessage =
   | { type: "error"; message: string };
 
 export const PLAYER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+/** Geheimnis pro Spieler: wird nie an andere gesendet und beweist beim Wiedereinstieg die Identität. */
+export const SECRET_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
 /** Prüft rohe WebSocket-Daten; liefert `null` bei allem, was keine gültige Nachricht ist. */
 export function parseClientMessage(raw: unknown): ClientMessage | null {
@@ -31,8 +33,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   const str = (v: unknown): v is string => typeof v === "string";
   switch (m.type) {
     case "join":
-      return str(m.playerId) && str(m.name)
-        ? { type: "join", playerId: m.playerId, name: m.name }
+      return str(m.playerId) && str(m.secret) && str(m.name)
+        ? { type: "join", playerId: m.playerId, secret: m.secret, name: m.name }
         : null;
     case "start":
       if (!str(m.categoryId)) return null;

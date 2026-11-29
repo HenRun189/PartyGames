@@ -11,8 +11,8 @@ type Out = Array<{ to: string; msg: ServerMessage }>;
 function setup() {
   const room = new ImposterRoom(() => 0); // rng 0 => erster Spieler = Imposter
   const send = (conn: string, msg: ClientMessage): Out => room.handle(conn, msg);
-  const join = (conn: string, id: string, name: string) =>
-    send(conn, { type: "join", playerId: id, name });
+  const join = (conn: string, id: string, name: string, secret = `secret-of-${id}-0123456789`) =>
+    send(conn, { type: "join", playerId: id, secret, name });
   return { room, send, join };
 }
 const errors = (out: Out) => out.filter((o) => o.msg.type === "error");
@@ -187,6 +187,40 @@ describe("Reconnect", () => {
   });
 });
 
+describe("Schutz vor Identitaetsklau", () => {
+  test("Wiedereinstieg mit falschem Secret wird abgelehnt und verraet nichts", () => {
+    const { send, join } = lobbyOfThree();
+    send("c1", { type: "start", categoryId: "tiere" });
+    const out = join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
+    expect(out).toHaveLength(1);
+    expect(out[0].to).toBe("angreifer");
+    expect(out[0].msg.type).toBe("error");
+  });
+
+  test("die echte Verbindung bleibt nach einem Klau-Versuch aktiv", () => {
+    const { send, join } = lobbyOfThree();
+    send("c1", { type: "start", categoryId: "tiere" });
+    join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
+    const out = send("c2", { type: "answer", text: "ich bin noch ich" });
+    expect(errors(out)).toHaveLength(0);
+    expect(viewOf(out, "c2")!.answeredIds).toEqual(["id-ben"]);
+    expect(out.some((o) => o.to === "angreifer")).toBe(false);
+  });
+
+  test("der Angreifer kann danach nicht als Ben handeln", () => {
+    const { send, join } = lobbyOfThree();
+    send("c1", { type: "start", categoryId: "tiere" });
+    join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
+    expect(errors(send("angreifer", { type: "answer", text: "x" }))).toHaveLength(1);
+  });
+
+  test("zu kurzes oder ungueltiges Secret wird beim Beitritt abgelehnt", () => {
+    const { join } = setup();
+    expect(errors(join("c1", "id-a", "Anna", "kurz"))).toHaveLength(1);
+    expect(errors(join("c1", "id-a", "Anna", "mit leerzeichen und so 1234567"))).toHaveLength(1);
+  });
+});
+
 describe("Spielverlauf online", () => {
   function playToReveal() {
     const t = lobbyOfThree();
@@ -253,11 +287,13 @@ describe("Spielverlauf online", () => {
 
 describe("parseClientMessage", () => {
   test("gueltige Nachrichten werden erkannt", () => {
-    expect(parseClientMessage('{"type":"join","playerId":"a","name":"A"}')).toEqual({
+    expect(parseClientMessage('{"type":"join","playerId":"a","secret":"s","name":"A"}')).toEqual({
       type: "join",
       playerId: "a",
+      secret: "s",
       name: "A",
     });
+    expect(parseClientMessage('{"type":"join","playerId":"a","name":"A"}')).toBeNull();
     expect(parseClientMessage('{"type":"vote","targetId":"x"}')).toEqual({
       type: "vote",
       targetId: "x",

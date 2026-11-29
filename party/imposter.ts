@@ -3,6 +3,7 @@ import { getCategory } from "../src/content/imposter/categories";
 import { createGame, reduce, sanitizeName, MAX_PLAYERS, MIN_PLAYERS } from "../src/games/imposter/engine";
 import {
   PLAYER_ID_PATTERN,
+  SECRET_PATTERN,
   parseClientMessage,
   type ClientMessage,
   type ServerMessage,
@@ -13,7 +14,7 @@ import { viewFor } from "../src/games/imposter/view";
 
 export type Outgoing = Array<{ to: string; msg: ServerMessage }>;
 
-type Member = { id: string; name: string; connectionId: string | null };
+type Member = { id: string; secret: string; name: string; connectionId: string | null };
 
 /**
  * Raumlogik ohne Netzwerk: nimmt Nachrichten pro Verbindung entgegen und liefert zurück,
@@ -28,7 +29,7 @@ export class ImposterRoom {
   constructor(private rng: () => number = Math.random) {}
 
   handle(conn: string, msg: ClientMessage): Outgoing {
-    if (msg.type === "join") return this.join(conn, msg.playerId, msg.name);
+    if (msg.type === "join") return this.join(conn, msg.playerId, msg.secret, msg.name);
     const member = this.memberOf(conn);
     if (!member) return this.error(conn, "Bitte zuerst dem Raum beitreten.");
 
@@ -64,8 +65,9 @@ export class ImposterRoom {
 
   // --- intern ---
 
-  private join(conn: string, playerId: string, rawName: string): Outgoing {
+  private join(conn: string, playerId: string, secret: string, rawName: string): Outgoing {
     if (!PLAYER_ID_PATTERN.test(playerId)) return this.error(conn, "Ungültige Spieler-ID.");
+    if (!SECRET_PATTERN.test(secret)) return this.error(conn, "Ungültiges Geheimnis.");
     const known = this.connToPlayer.get(conn);
     if (known !== undefined && known !== playerId) {
       return this.error(conn, "Diese Verbindung ist schon beigetreten.");
@@ -73,6 +75,8 @@ export class ImposterRoom {
 
     const existing = this.members.find((m) => m.id === playerId);
     if (existing) {
+      // Die Spieler-ID ist öffentlich (steht in jeder Lobby/Sicht); nur mit dem Secret darf man sie übernehmen.
+      if (existing.secret !== secret) return this.error(conn, "Dieser Spieler gehört jemand anderem.");
       // Wiedereinstieg: neue Verbindung ersetzt die alte, Zustand bleibt erhalten.
       if (existing.connectionId && existing.connectionId !== conn) {
         this.connToPlayer.delete(existing.connectionId);
@@ -90,7 +94,7 @@ export class ImposterRoom {
     if (this.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
       return this.error(conn, "Dieser Name ist schon vergeben.");
     }
-    this.members.push({ id: playerId, name, connectionId: conn });
+    this.members.push({ id: playerId, secret, name, connectionId: conn });
     this.connToPlayer.set(conn, playerId);
     if (!this.hostId) this.hostId = playerId;
     return this.lobbyOut();
