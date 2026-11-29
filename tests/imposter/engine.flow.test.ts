@@ -28,7 +28,7 @@ describe("Antworten", () => {
   });
 
   test("zweite Antwort desselben Spielers wird ignoriert", () => {
-    let s = reduce(start(3), { type: "answer", playerId: "p0", text: "a" });
+    const s = reduce(start(3), { type: "answer", playerId: "p0", text: "a" });
     const again = reduce(s, { type: "answer", playerId: "p0", text: "geaendert" });
     expect(again).toEqual(s);
     expect(again.answers.p0).toBe("a");

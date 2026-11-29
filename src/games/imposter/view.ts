@@ -3,6 +3,7 @@ import type { GameState, Phase, Player } from "./types";
 
 export type PlayerView = {
   phase: Phase;
+  mode: "question" | "word";
   players: Player[];
   myQuestion: string;
   answeredIds: string[];
@@ -25,6 +26,7 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
   const revealed = state.phase === "reveal" || state.phase === "voting" || state.phase === "result";
   return {
     phase: state.phase,
+    mode: state.pair.imposter === "" ? "word" : "question",
     players: state.players,
     myQuestion: isImposter ? state.pair.imposter : state.pair.main,
     answeredIds: state.players.filter((p) => Object.hasOwn(state.answers, p.id)).map((p) => p.id),

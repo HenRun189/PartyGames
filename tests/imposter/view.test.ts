@@ -81,3 +81,12 @@ describe("viewFor", () => {
     expect(viewFor(start(), "fremd").myQuestion).toBe("HAUPTFRAGE?");
   });
 });
+
+describe("viewFor mode", () => {
+  test("mode ist 'question' bei Fragenpaaren und 'word' im Wort-Modus", () => {
+    expect(viewFor(start(), "p1").mode).toBe("question");
+    const w = createGame(players, { main: "Katze", imposter: "" }, () => 0);
+    expect(viewFor(w, "p1").mode).toBe("word");
+    expect(viewFor(w, "p0").mode).toBe("word");
+  });
+});
