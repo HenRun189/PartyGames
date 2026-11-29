@@ -63,7 +63,11 @@ export class GameRoom {
     if (this.running) {
       // Im Spiel bleibt der Platz reserviert, damit die Person wieder einsteigen kann.
       member.connectionId = null;
-      if (this.hostId === member.id) this.reassignHost();
+      if (this.hostId === member.id) {
+        this.reassignHost();
+        // Die Clients müssen den neuen Host erfahren (Host-Tasten), sonst hängt z. B. die Abstimmung "in echt".
+        return this.viewsOut();
+      }
       return [];
     }
     this.members = this.members.filter((m) => m !== member);

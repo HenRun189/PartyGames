@@ -161,6 +161,22 @@ describe("Zugende", () => {
     expect(s.scores.p0).toBe(2);
   });
 
+  test("ein leergespielter Stapel wird vor dem naechsten Zug aufgefuellt (kein Zug ohne Wort)", () => {
+    let s = playing({ seconds: 90 });
+    const total = s.words.length;
+    for (let i = 0; i < total; i++) s = reduce(s, { type: "pass", wordIndex: s.wordIndex }, "p1", START + 1 + i);
+    expect(s.phase).toBe("turnEnd"); // Stapel leer: Zug endet frueher
+    s = reduce(s, { type: "next" }, "p1", START + 1000);
+    s = reduce(s, { type: "ready" }, "p1", START + 2000);
+    s = reduce(s, { type: "timeUp" }, null, START + 5000);
+    expect(s.phase).toBe("playing");
+    expect(viewFor(s, "p0").word).toEqual(expect.any(String));
+    const w = viewFor(s, "p0").word;
+    s = reduce(s, { type: "correct", wordIndex: s.wordIndex }, "p0", START + 5001);
+    expect(s.scores.p1).toBe(1);
+    expect(viewFor(s, "p0").word).not.toBe(w);
+  });
+
   test("next geht zum naechsten Ratenden, Log ist leer", () => {
     let s = reduce(playing(), { type: "timeUp" }, null, START + 60_000);
     s = reduce(s, { type: "next" }, "p2", START + 61_000);

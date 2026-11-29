@@ -22,8 +22,12 @@ export type State = {
   order: string[];
   /** Index in `order`. */
   turn: number;
+  /** Alle Wörter der Kategorie (ohne Dubletten), Grundlage für das Auffüllen. */
+  pool: string[];
   /** Wortstapel für das ganze Spiel (mehrere gemischte Durchläufe der Kategorie hintereinander). */
   words: string[];
+  /** Zustand des deterministischen Zufalls, mit dem der Stapel später aufgefüllt wird. */
+  seed: number;
   /** Index des aktuellen Worts im Stapel; läuft über alle Züge weiter. */
   wordIndex: number;
   scores: Record<string, number>;

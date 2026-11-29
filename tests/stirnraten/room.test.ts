@@ -68,7 +68,8 @@ describe("Stirnraten im Raum", () => {
     act("c1", { type: "ready" });
     advance(3000);
     const playing = room.timeUp();
-    expect(room.disconnect("c1")).toEqual([]);
+    // c1 ist Host: der Host-Wechsel geht als Sicht an die Verbundenen
+    expect(room.disconnect("c1").map((o) => o.to).sort()).toEqual(["c2", "c3"]);
     const idx = view(playing, "c2")!.wordIndex;
     const out = act("c2", { type: "correct", wordIndex: idx });
     expect(out.map((o) => o.to).sort()).toEqual(["c2", "c3"]); // nur noch Verbundene

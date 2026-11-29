@@ -408,3 +408,19 @@ describe("Zeit", () => {
     expect(room.timeUp()).toEqual([]);
   });
 });
+
+describe("Host-Wechsel im Spiel", () => {
+  test("Host trennt mitten im Spiel: verbundene Spieler bekommen sofort die Sicht mit neuem hostId", () => {
+    const t = lobbyOfThree();
+    startGame(t.send, "c1");
+    const out = t.room.disconnect("c1");
+    expect(out.map((o) => o.to).sort()).toEqual(["c2", "c3"]);
+    expect(out.every((o) => o.msg.type === "view" && o.msg.hostId === "id-ben")).toBe(true);
+  });
+
+  test("Trennen eines Nicht-Hosts im Spiel sendet nichts", () => {
+    const t = lobbyOfThree();
+    startGame(t.send, "c1");
+    expect(t.room.disconnect("c2")).toEqual([]);
+  });
+});
