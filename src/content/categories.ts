@@ -85,7 +85,7 @@ const defs: Def[] = [
       ["Wie viele Stunden bist du täglich am Handy?", "Wie viele Stunden schläfst du täglich?"],
       ["Wie viele Follower hast du ungefähr?", "Wie viele Kontakte hast du ungefähr?"],
       ["Welche App nutzt du am meisten?", "Welche App würdest du zuletzt löschen?"],
-      ["Wie oft postest du pro Woche?", "Wie oft schreibst du pro Woche jemandem einen Brief?"],
+      ["Wie oft postest du pro Woche?", "Wie oft schreibst du pro Woche jemandem einen E-Mail?"],
       ["Welchen Slang-Begriff benutzt du am häufigsten?", "Welches Emoji benutzt du am häufigsten?"],
       ["Wie viele ungelesene Nachrichten hast du gerade?", "Wie viele offene Browser-Tabs hast du gerade?"],
       ["Wie lange scrollst du am Stück durch TikTok (Minuten)?", "Wie lange dauert dein längster Anruf am Stück (Minuten)?"],
