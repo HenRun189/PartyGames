@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { CategoryPicker, DEFAULT_CATEGORY } from "@/components/imposter/CategoryPicker";
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
@@ -13,6 +13,14 @@ import { useStored, writeStored } from "@/lib/storage";
 import { NAME_KEY, useRoom } from "@/lib/useRoom";
 
 export default function OnlineRoomPage() {
+  return (
+    <Suspense fallback={<Page><p className="text-center text-neutral-500">Lade …</p></Page>}>
+      <RoomFromUrl />
+    </Suspense>
+  );
+}
+
+function RoomFromUrl() {
   const params = useParams<{ code: string }>();
   const code = normalizeRoomCode(params.code ?? "");
 
