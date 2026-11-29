@@ -59,7 +59,7 @@ Neues Spiel: Modul unter `src/games/<spiel>/` anlegen, im Register eintragen, in
 
 Live läuft die Seite als **statischer Export** (nginx liefert die Dateien aus) plus ein kleiner **Node-Raumserver** für den Online-Modus (systemd-Dienst, Port 3101, nginx leitet `/partygame/ws/` per WebSocket dorthin). Der Server ist klein, deshalb wird lokal gebaut und nur das Ergebnis hochgeladen.
 
-Einmalig auf dem Server (als root): `deploy/server-setup.sh` (Benutzer, Schlüssel, sudo-Regeln), dann `deploy/` nach `/opt/partygames/deploy/` kopieren und `deploy/server-install.sh` ausführen (Dienst, nginx-Einbindung). Danach jedes Update mit:
+Einmalig auf dem Server (als root): `deploy/server-setup.sh` (Benutzer, Schlüssel, sudo-Regeln), dann `deploy/` nach `/opt/partygames/deploy/` kopieren und `deploy/server-install.sh` ausführen (Dienst, root-eigene nginx-Kopie, nginx-Einbindung). Änderungen an `nginx-partygame.conf` wirken erst nach erneutem `server-install.sh` als root. Danach jedes Update mit:
 
 ```
 .\deploy\deploy.ps1

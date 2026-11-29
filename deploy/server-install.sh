@@ -7,7 +7,8 @@ set -euo pipefail
 
 APP_DIR=/opt/partygames
 SNIPPET=/etc/nginx/snippets/henrun-sites.conf
-INCLUDE_LINE="include /opt/partygames/deploy/nginx-partygame.conf;"
+NGINX_CONF=/etc/nginx/snippets/partygame.conf
+INCLUDE_LINE="include /etc/nginx/snippets/partygame.conf;"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Bitte als root ausführen." >&2; exit 1; fi
 [ -f "$APP_DIR/deploy/nginx-partygame.conf" ] || { echo "Fehlt: $APP_DIR/deploy/nginx-partygame.conf" >&2; exit 1; }
@@ -17,7 +18,12 @@ install -m 644 "$APP_DIR/deploy/partygames-ws.service" /etc/systemd/system/party
 systemctl daemon-reload
 systemctl enable --now partygames-ws
 
-# nginx: Einbindung einmalig eintragen, vorher Sicherung anlegen.
+# nginx: Die Konfiguration wird als root-eigene Kopie abgelegt (nicht aus dem Deploy-Ordner eingebunden,
+# damit der eingeschränkte Benutzer nginx nicht verändern kann). Änderungen an nginx-partygame.conf
+# wirken erst, wenn dieses Skript erneut als root läuft.
+install -o root -g root -m 644 "$APP_DIR/deploy/nginx-partygame.conf" "$NGINX_CONF"
+
+# Einbindung einmalig eintragen, vorher Sicherung anlegen.
 if ! grep -qF "$INCLUDE_LINE" "$SNIPPET"; then
   cp -a "$SNIPPET" "$SNIPPET.bak-partygames"
   printf '\n# PartyGames (henrun.de/partygame)\n%s\n' "$INCLUDE_LINE" >> "$SNIPPET"
