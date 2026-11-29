@@ -22,7 +22,7 @@ export default function OnlineStartPage() {
       return;
     }
     writeStored(NAME_KEY, name.trim());
-    router.push(`/imposter/online/${target}`);
+    router.push(`/online/${target}`);
   }
 
   function join() {
@@ -39,7 +39,7 @@ export default function OnlineStartPage() {
       <Link href="/" className="text-sm text-neutral-500">
         ← Zurück
       </Link>
-      <h1 className="text-2xl font-bold">Imposter – online</h1>
+      <h1 className="text-2xl font-bold">Online spielen</h1>
       <Card className="flex flex-col gap-2">
         <label htmlFor="name" className="font-semibold">
           Dein Name

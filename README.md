@@ -38,7 +38,7 @@ Den Ein-Handy-Modus brauchst du nur `npm run dev`. Für den Online-Modus muss zu
 src/games/imposter/   reine Spiel-Engine (State, reduce, viewFor) – kennt weder UI noch Netzwerk
 src/content/imposter/ Kategorien, Fragenpaare, Wörter
 src/components/       UI (Phasen-Ansichten werden von beiden Modi geteilt)
-src/app/              Seiten (Startseite, /imposter/local, /imposter/online)
+src/app/              Seiten (Startseite, /imposter/local, /online)
 party/imposter.ts     PartyKit-Raumserver; Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
 tests/                Vitest
 ```

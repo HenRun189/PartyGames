@@ -8,6 +8,8 @@ export type Player = { id: string; name: string };
 export type GameModule<S, A, V, O> = {
   id: string;
   name: string;
+  /** Ein Satz für die Startseite. */
+  description: string;
   minPlayers: number;
   maxPlayers: number;
   defaultOptions: O;

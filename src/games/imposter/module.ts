@@ -34,6 +34,7 @@ function asRecord(raw: unknown): Record<string, unknown> | null {
 export const imposterModule: GameModule<GameState, ImposterAction, PlayerView, ImposterOptions> = {
   id: "imposter",
   name: "Imposter",
+  description: "Alle bekommen dieselbe Frage – bis auf einen. Wer fliegt auf?",
   minPlayers: 3,
   maxPlayers: 10,
   defaultOptions: DEFAULT_IMPOSTER_OPTIONS,

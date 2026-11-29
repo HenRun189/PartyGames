@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/imposter/CategoryPicker";
-import { PhaseView } from "@/components/imposter/PhaseView";
+import { GamePicker } from "@/components/GamePicker";
+import { gameUi } from "@/components/games";
 import { Button, Card, Page, inputClass } from "@/components/ui";
-import { MIN_PLAYERS } from "@/games/imposter/engine";
-import type { PlayerView } from "@/games/imposter/view";
+import { games } from "@/games/registry";
 import { normalizeRoomCode } from "@/lib/roomCode";
 import { useStored, writeStored } from "@/lib/storage";
 import { NAME_KEY, useRoom } from "@/lib/useRoom";
@@ -28,7 +27,7 @@ function RoomFromUrl() {
     return (
       <Page>
         <p>Dieser Raumcode ist ungültig.</p>
-        <Link href="/imposter/online" className="text-violet-500">
+        <Link href="/online" className="text-violet-500">
           Zurück
         </Link>
       </Page>
@@ -73,7 +72,6 @@ function Room({ code }: { code: string }) {
 
 function Connected({ code, name, onRename }: { code: string; name: string; onRename(): void }) {
   const { lobby, view, me, send, error, connected } = useRoom(code, name);
-  const [pick, setPick] = useState<Settings>(DEFAULT_SETTINGS);
   const [copied, setCopied] = useState(false);
 
   const header = (
@@ -94,42 +92,36 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
     </Card>
   );
 
-  if (view && me) {
-    const imposterView = view.view as PlayerView;
+  const ui = gameUi[view?.gameId ?? lobby?.gameId ?? ""];
+
+  if (view && me && lobby && ui) {
+    const isHost = lobby.hostId === me.id;
     return (
       <Page>
         {header}
         {!connected && <p className="text-center text-amber-600">Verbindung wird wiederhergestellt …</p>}
         {errorBox}
-        <PhaseView
-          view={imposterView}
+        <ui.OnlineView
+          room={view}
           me={me}
-          onAnswer={(text) => send({ type: "action", action: { type: "answer", text } })}
-          onVote={(targetId) => send({ type: "action", action: { type: "vote", targetId } })}
-          onAccuse={(targetId) => send({ type: "action", action: { type: "accuse", targetId } })}
-          canAccuse={lobby?.hostId === me.id}
-          onStartVoting={() => send({ type: "action", action: { type: "startVoting" } })}
+          players={lobby.players}
+          isHost={isHost}
+          send={(action) => send({ type: "action", action })}
           onRestart={() => send({ type: "restart" })}
+          onAbort={() => {
+            if (window.confirm("Spiel abbrechen und zurück zur Lobby? Wer nicht verbunden ist, wird entfernt.")) {
+              send({ type: "restart" });
+            }
+          }}
         />
-        {imposterView.phase !== "result" && lobby?.hostId === me.id && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (window.confirm("Spiel abbrechen und zurück zur Lobby? Wer nicht verbunden ist, wird entfernt.")) {
-                send({ type: "restart" });
-              }
-            }}
-          >
-            Spiel abbrechen (Host)
-          </Button>
-        )}
       </Page>
     );
   }
 
   if (lobby) {
     const isHost = me?.id === lobby.hostId;
-    const enough = lobby.players.length >= MIN_PLAYERS;
+    const mod = games[lobby.gameId];
+    const enough = lobby.players.length >= mod.minPlayers;
     return (
       <Page>
         {header}
@@ -160,23 +152,35 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
             ))}
           </ul>
         </Card>
+        <Card className="flex flex-col gap-3">
+          <p className="font-semibold">Spiel</p>
+          <GamePicker
+            gameId={lobby.gameId}
+            canChoose={isHost}
+            onSelect={(gameId) => {
+              if (gameId !== lobby.gameId) send({ type: "selectGame", gameId });
+            }}
+          />
+        </Card>
         {isHost ? (
           <>
-            <Card>
-              <CategoryPicker settings={pick} onChange={setPick} />
-            </Card>
-            <Button
-              disabled={!enough}
-              onClick={() => {
-                send({ type: "selectGame", gameId: "imposter", options: pick });
-                send({ type: "start" });
-              }}
-            >
-              {enough ? "Spiel starten" : `Noch ${MIN_PLAYERS - lobby.players.length} Spieler nötig`}
+            {ui && (
+              <Card>
+                <ui.Options
+                  options={lobby.options}
+                  onChange={(options) => send({ type: "selectGame", gameId: lobby.gameId, options })}
+                />
+              </Card>
+            )}
+            <Button disabled={!enough} onClick={() => send({ type: "start" })}>
+              {enough ? "Spiel starten" : `Noch ${mod.minPlayers - lobby.players.length} Spieler nötig`}
             </Button>
           </>
         ) : (
-          <p className="text-center text-neutral-500">Warte, bis der Host das Spiel startet …</p>
+          <>
+            {ui && <p className="text-center text-sm text-neutral-500">{ui.summary(lobby.options)}</p>}
+            <p className="text-center text-neutral-500">Warte, bis der Host das Spiel startet …</p>
+          </>
         )}
       </Page>
     );
