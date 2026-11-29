@@ -1,10 +1,11 @@
-import type { QuestionPair } from "../../content/imposter/categories";
+import type { QuestionPair } from "../../content/categories";
 
 export type VotingMode = "app" | "real";
 
 export type Phase = "answering" | "reveal" | "voting" | "result";
 
-export type Player = { id: string; name: string };
+export type { Player } from "../types";
+import type { Player } from "../types";
 
 export type GameState = {
   phase: Phase;

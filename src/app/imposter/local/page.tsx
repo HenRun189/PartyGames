@@ -6,7 +6,7 @@ import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/im
 import { PassScreen } from "@/components/imposter/PassScreen";
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
-import { getCategory } from "@/content/imposter/categories";
+import { getCategory } from "@/content/categories";
 import { createGame, reduce, MAX_PLAYERS, MIN_PLAYERS } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
 import { pickPair } from "@/games/imposter/setup";

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { createGame, reduce } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
 import { pickPair } from "@/games/imposter/setup";
-import { getCategory } from "@/content/imposter/categories";
+import { getCategory } from "@/content/categories";
 import type { Player } from "@/games/imposter/types";
 
 const pair = { main: "F?", imposter: "G?" };

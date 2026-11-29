@@ -1,6 +1,6 @@
 "use client";
 
-import { categories } from "@/content/imposter/categories";
+import { categories } from "@/content/categories";
 import type { Mode } from "@/games/imposter/setup";
 import type { VotingMode } from "@/games/imposter/types";
 import { inputClass } from "@/components/ui";

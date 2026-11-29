@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { categories, getCategory, wordToPair } from "@/content/imposter/categories";
+import { categories, getCategory, wordToPair } from "@/content/categories";
 
 const normalIds = [
   "tiere", "essen", "spiele", "genz", "physik", "filme", "musik", "sport",

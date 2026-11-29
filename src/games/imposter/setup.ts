@@ -1,4 +1,4 @@
-import { wordToPair, type Category, type QuestionPair } from "../../content/imposter/categories";
+import { wordToPair, type Category, type QuestionPair } from "../../content/categories";
 
 export type Mode = "question" | "word";
 

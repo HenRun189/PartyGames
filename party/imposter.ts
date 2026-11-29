@@ -1,5 +1,5 @@
 import type * as Party from "partykit/server";
-import { getCategory } from "../src/content/imposter/categories";
+import { getCategory } from "../src/content/categories";
 import { createGame, reduce, sanitizeName, MAX_PLAYERS, MIN_PLAYERS } from "../src/games/imposter/engine";
 import {
   PLAYER_ID_PATTERN,
