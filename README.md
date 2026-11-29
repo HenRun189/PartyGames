@@ -45,4 +45,21 @@ tests/                Vitest
 
 ## Veröffentlichung
 
-Noch nicht veröffentlicht. Vorgesehen: `npx partykit deploy` für den Raumserver und Vercel für die Web-App (mit gesetztem `NEXT_PUBLIC_PARTYKIT_HOST`). Dafür sind eigene Konten nötig.
+Noch nicht veröffentlicht. Es braucht zwei Konten (beide kostenlos nutzbar) und zwei Schritte, in dieser Reihenfolge:
+
+1. **Raumserver (PartyKit):**
+   ```
+   npx partykit login
+   npx partykit deploy
+   ```
+   Die Ausgabe nennt die Adresse, z. B. `partygames.<dein-name>.partykit.dev`. Das ist der Wert für `NEXT_PUBLIC_PARTYKIT_HOST` (ohne `https://`).
+2. **Web-App (Vercel):**
+   ```
+   npx vercel login
+   npx vercel link
+   npx vercel env add NEXT_PUBLIC_PARTYKIT_HOST production   # Adresse aus Schritt 1 eintragen
+   npx vercel deploy --prod
+   ```
+   Alternativ das GitHub-Repo `HenRun189/PartyGames` im Vercel-Dashboard importieren und dort die Variable setzen. `NEXT_PUBLIC_*` wird beim Build eingebettet, nach dem Ändern also neu deployen.
+
+Danach auf zwei Geräten einen Raum erstellen und beitreten, um den Online-Modus zu prüfen.
