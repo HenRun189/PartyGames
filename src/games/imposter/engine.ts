@@ -1,4 +1,4 @@
-import type { QuestionPair } from "@/content/imposter/categories";
+import type { QuestionPair } from "../../content/imposter/categories";
 import type { Action, GameState, Player } from "./types";
 
 export const MIN_PLAYERS = 3;

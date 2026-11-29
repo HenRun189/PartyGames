@@ -1,4 +1,4 @@
-import type { QuestionPair } from "@/content/imposter/categories";
+import type { QuestionPair } from "../../content/imposter/categories";
 
 export type Phase = "answering" | "reveal" | "voting" | "result";
 

@@ -1,4 +1,4 @@
-import type { QuestionPair } from "@/content/imposter/categories";
+import type { QuestionPair } from "../../content/imposter/categories";
 import type { GameState, Phase, Player } from "./types";
 
 export type PlayerView = {
