@@ -3,9 +3,8 @@
 import PartySocket from "partysocket";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readStored, writeStored } from "@/lib/storage";
-import type { ClientMessage, ServerMessage } from "@/games/imposter/protocol";
-import type { Player } from "@/games/imposter/types";
-import type { PlayerView } from "@/games/imposter/view";
+import type { ClientMessage, ServerMessage } from "@/lib/protocol";
+import type { Player } from "@/games/types";
 
 const ID_KEY_PREFIX = "partygames.playerId.";
 const SECRET_KEY = "partygames.secret";
@@ -39,11 +38,21 @@ export function getCredentials(code: string): { playerId: string; secret: string
   return { playerId: stableValue(ID_KEY_PREFIX + code), secret: stableValue(SECRET_KEY) };
 }
 
-export type Lobby = { players: Player[]; hostId: string };
+export type Lobby = { players: Player[]; hostId: string; gameId: string; options: unknown };
+
+/** Aktuelle Spielsicht; `view` ist spielspezifisch und wird von der Spiel-Oberfläche gecastet. */
+export type RoomView = {
+  gameId: string;
+  view: unknown;
+  /** Frist in Serverzeit (ms) oder `null`. */
+  deadline: number | null;
+  /** Serveruhr minus lokale Uhr (ms): `Date.now() + clockOffset` ist die Serverzeit. */
+  clockOffset: number;
+};
 
 export function useRoom(code: string, name: string | null) {
   const [lobby, setLobby] = useState<Lobby | null>(null);
-  const [view, setView] = useState<PlayerView | null>(null);
+  const [view, setView] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<PartySocket | null>(null);
@@ -74,10 +83,21 @@ export function useRoom(code: string, name: string | null) {
       }
       setError(null);
       if (msg.type === "lobby") {
-        setLobby({ players: msg.players, hostId: msg.hostId });
+        setLobby({ players: msg.players, hostId: msg.hostId, gameId: msg.gameId, options: msg.options });
         setView(null);
       } else {
-        setView(msg.view);
+        setLobby((prev) => ({
+          players: msg.players,
+          hostId: msg.hostId,
+          gameId: msg.gameId,
+          options: prev?.options ?? null,
+        }));
+        setView({
+          gameId: msg.gameId,
+          view: msg.view,
+          deadline: msg.deadline,
+          clockOffset: msg.now - Date.now(),
+        });
       }
     });
 
@@ -91,8 +111,7 @@ export function useRoom(code: string, name: string | null) {
     socketRef.current?.send(JSON.stringify(msg));
   }, []);
 
-  const players = view?.players ?? lobby?.players ?? [];
-  const me = players.find((p) => p.id === credentials.playerId) ?? null;
+  const me = lobby?.players.find((p) => p.id === credentials.playerId) ?? null;
 
   return { lobby, view, me, send, error, connected };
 }

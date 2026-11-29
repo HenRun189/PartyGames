@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { ImposterRoom } from "../../party/imposter";
+import { GameRoom } from "../../party/room";
 import { createGame, reduce } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
-import { parseClientMessage, type ClientMessage, type ServerMessage } from "@/games/imposter/protocol";
+import { parseClientMessage, type ClientMessage, type ServerMessage } from "@/lib/protocol";
 import type { GameState, Player } from "@/games/imposter/types";
-import { viewFor } from "@/games/imposter/view";
+import { viewFor, type PlayerView } from "@/games/imposter/view";
 
 const pair = { main: "Stuhl", imposter: "" };
 const players: Player[] = [
@@ -96,8 +96,13 @@ describe("Sicht: Tipp und Abstimm-Modus", () => {
 
 describe("Raum: Optionen online", () => {
   type Out = Array<{ to: string; msg: ServerMessage }>;
+  function startGame(send: (c: string, m: ClientMessage) => Out, conn: string, opts: Record<string, unknown> = {}): Out {
+    const sel = send(conn, { type: "selectGame", gameId: "imposter", options: opts });
+    if (sel.some((o) => o.msg.type === "error")) return sel;
+    return send(conn, { type: "start" });
+  }
   function lobby() {
-    const room = new ImposterRoom(() => 0);
+    const room = new GameRoom(() => 0);
     const send = (c: string, m: ClientMessage): Out => room.handle(c, m);
     ["Anna", "Ben", "Cem"].forEach((n, i) =>
       send(`c${i + 1}`, { type: "join", playerId: `id-${n}`, secret: `secret-${n}-0123456789`, name: n }),
@@ -106,13 +111,13 @@ describe("Raum: Optionen online", () => {
   }
   const view = (out: Out, to: string) => {
     const m = out.find((o) => o.to === to)?.msg;
-    return m && m.type === "view" ? m.view : undefined;
+    return m && m.type === "view" ? (m.view as PlayerView) : undefined;
   };
   const errs = (out: Out) => out.filter((o) => o.msg.type === "error");
 
   test("Wort-Modus + Tipp: nur der Imposter bekommt den Kategorienamen als Tipp", () => {
     const { send } = lobby();
-    const out = send("c1", { type: "start", categoryId: "tiere", mode: "word", hint: true });
+    const out = startGame(send, "c1", { categoryId: "tiere", mode: "word", hint: true });
     expect(view(out, "c1")!.myHint).toBe("Tiere");
     expect(view(out, "c2")!.myHint).toBe("");
     expect(JSON.stringify(view(out, "c2"))).not.toContain("Tiere");
@@ -120,27 +125,33 @@ describe("Raum: Optionen online", () => {
 
   test("Fragen-Modus: Tipp wird ignoriert (niemand soll sich verraten)", () => {
     const { send } = lobby();
-    const out = send("c1", { type: "start", categoryId: "tiere", mode: "question", hint: true });
+    const out = startGame(send, "c1", { categoryId: "tiere", mode: "question", hint: true });
     for (const c of ["c1", "c2", "c3"]) expect(view(out, c)!.myHint).toBe("");
   });
 
   test("in echt: nur der Host darf den Verdaechtigen antippen", () => {
     const { send } = lobby();
-    send("c1", { type: "start", categoryId: "tiere", votingMode: "real" });
-    for (const c of ["c1", "c2", "c3"]) send(c, { type: "answer", text: "x" });
-    send("c2", { type: "startVoting" });
-    expect(errs(send("c2", { type: "accuse", targetId: "id-Anna" }))).toHaveLength(1);
-    const out = send("c1", { type: "accuse", targetId: "id-Anna" }); // Anna = Imposter
+    startGame(send, "c1", { categoryId: "tiere", votingMode: "real" });
+    for (const c of ["c1", "c2", "c3"]) send(c, { type: "action", action: { type: "answer", text: "x" } });
+    send("c2", { type: "action", action: { type: "startVoting" } });
+    expect(errs(send("c2", { type: "action", action: { type: "accuse", targetId: "id-Anna" } }))).toHaveLength(1);
+    const out = send("c1", { type: "action", action: { type: "accuse", targetId: "id-Anna" } }); // Anna = Imposter
     expect(view(out, "c3")!.phase).toBe("result");
     expect(view(out, "c3")!.result?.winner).toBe("group");
   });
 
-  test("Start-Nachricht mit Optionen wird geparst, falsche Werte werden abgelehnt", () => {
+  test("selectGame-Nachricht wird geparst, Optionen prueft das Modul", () => {
     expect(
-      parseClientMessage('{"type":"start","categoryId":"a","votingMode":"real","hint":true}'),
-    ).toEqual({ type: "start", categoryId: "a", mode: undefined, votingMode: "real", hint: true });
-    expect(parseClientMessage('{"type":"start","categoryId":"a","votingMode":"x"}')).toBeNull();
-    expect(parseClientMessage('{"type":"start","categoryId":"a","hint":"ja"}')).toBeNull();
-    expect(parseClientMessage('{"type":"accuse","targetId":"x"}')).toEqual({ type: "accuse", targetId: "x" });
+      parseClientMessage('{"type":"selectGame","gameId":"imposter","options":{"votingMode":"real"}}'),
+    ).toEqual({ type: "selectGame", gameId: "imposter", options: { votingMode: "real" } });
+    expect(parseClientMessage('{"type":"selectGame"}')).toBeNull();
+    expect(parseClientMessage('{"type":"action","action":{"type":"accuse","targetId":"x"}}')).toEqual({
+      type: "action",
+      action: { type: "accuse", targetId: "x" },
+    });
+    expect(parseClientMessage('{"type":"action","action":"x"}')).toBeNull();
+    const { send } = lobby();
+    expect(errs(send("c1", { type: "selectGame", gameId: "imposter", options: { votingMode: "x" } }))).toHaveLength(1);
+    expect(errs(send("c1", { type: "selectGame", gameId: "imposter", options: { hint: "ja" } }))).toHaveLength(1);
   });
 });

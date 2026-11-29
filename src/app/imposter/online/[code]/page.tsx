@@ -7,6 +7,7 @@ import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/im
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
 import { MIN_PLAYERS } from "@/games/imposter/engine";
+import type { PlayerView } from "@/games/imposter/view";
 import { normalizeRoomCode } from "@/lib/roomCode";
 import { useStored, writeStored } from "@/lib/storage";
 import { NAME_KEY, useRoom } from "@/lib/useRoom";
@@ -94,22 +95,23 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
   );
 
   if (view && me) {
+    const imposterView = view.view as PlayerView;
     return (
       <Page>
         {header}
         {!connected && <p className="text-center text-amber-600">Verbindung wird wiederhergestellt …</p>}
         {errorBox}
         <PhaseView
-          view={view}
+          view={imposterView}
           me={me}
-          onAnswer={(text) => send({ type: "answer", text })}
-          onVote={(targetId) => send({ type: "vote", targetId })}
-          onAccuse={(targetId) => send({ type: "accuse", targetId })}
+          onAnswer={(text) => send({ type: "action", action: { type: "answer", text } })}
+          onVote={(targetId) => send({ type: "action", action: { type: "vote", targetId } })}
+          onAccuse={(targetId) => send({ type: "action", action: { type: "accuse", targetId } })}
           canAccuse={lobby?.hostId === me.id}
-          onStartVoting={() => send({ type: "startVoting" })}
+          onStartVoting={() => send({ type: "action", action: { type: "startVoting" } })}
           onRestart={() => send({ type: "restart" })}
         />
-        {view.phase !== "result" && lobby?.hostId === me.id && (
+        {imposterView.phase !== "result" && lobby?.hostId === me.id && (
           <Button
             variant="secondary"
             onClick={() => {
@@ -163,7 +165,13 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
             <Card>
               <CategoryPicker settings={pick} onChange={setPick} />
             </Card>
-            <Button disabled={!enough} onClick={() => send({ type: "start", ...pick })}>
+            <Button
+              disabled={!enough}
+              onClick={() => {
+                send({ type: "selectGame", gameId: "imposter", options: pick });
+                send({ type: "start" });
+              }}
+            >
               {enough ? "Spiel starten" : `Noch ${MIN_PLAYERS - lobby.players.length} Spieler nötig`}
             </Button>
           </>

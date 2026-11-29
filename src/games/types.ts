@@ -19,6 +19,10 @@ export type GameModule<S, A, V, O> = {
   /** `actor` ist die Spieler-ID, oder `null` für Server-Aktionen (z. B. Zeitablauf). */
   reduce(state: S, action: A, actor: string | null, now: number): S;
   viewFor(state: S, playerId: string, now: number): V;
-  /** Zeitpunkt (ms), an dem der Raum den Zustand per `timeUp`-Aktion weiterschaltet. */
+  /** Zeitpunkt (ms), an dem der Raum den Zustand per `{ type: "timeUp" }` (actor `null`) weiterschaltet. */
   deadline?(state: S): number | null;
+  /** Ist das Spiel vorbei? Dann darf jeder zurück zur Lobby, sonst nur der Host (Abbruch). */
+  isFinished(state: S): boolean;
+  /** Aktionstypen, die nur der Host senden darf. */
+  hostActions?: readonly string[];
 };
