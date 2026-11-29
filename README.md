@@ -4,6 +4,8 @@ Kostenlose Party-Games-Webapp im Stil von Splash: Imposter, Stirnraten, Tabu, 4 
 
 Plan: [docs/specs/2026-11-29-partygames-design.md](docs/specs/2026-11-29-partygames-design.md)
 
+**Stand Beta Teil 1:** Gemeinsame Spielgrundlage (ein Raumserver für alle Spiele, jedes Spiel ein Modul) und als zweites Spiel **Stirnraten** (2–10 Spieler, 30/60/90 s pro Zug, 1–3 Durchgänge, Punkte für den Ratenden). Auf einem Handy mit Kippsteuerung (nach unten = richtig, nach oben = weiter; auf dem iPhone fragt der Browser vorher nach den Bewegungssensoren) und immer auch mit Tasten. Online sieht der Ratende nur Zeit und Punkte, alle anderen „Anna rät: Schaf“ mit „Richtig“ / „Weiter“. Der Host wählt das Spiel in der Lobby.
+
 **Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online. Einstellbar: Abstimmung „In der App“ (jeder heimlich am eigenen Handy) oder „In echt“ (gemeinsam zeigen, einer tippt den Namen; online der Host) sowie ein Tipp für den Imposter im Wort-Modus (Kategorie als Hinweis).
 
 ## Lokale Entwicklung
@@ -35,13 +37,18 @@ Den Ein-Handy-Modus brauchst du nur `npm run dev`. Für den Online-Modus muss zu
 ## Aufbau
 
 ```
-src/games/imposter/   reine Spiel-Engine (State, reduce, viewFor) – kennt weder UI noch Netzwerk
-src/content/imposter/ Kategorien, Fragenpaare, Wörter
-src/components/       UI (Phasen-Ansichten werden von beiden Modi geteilt)
-src/app/              Seiten (Startseite, /imposter/local, /online)
-party/imposter.ts     PartyKit-Raumserver; Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
-tests/                Vitest
+src/games/types.ts      Schnittstelle GameModule (Engine + Sicht pro Spieler + Optionen)
+src/games/registry.ts   alle Spiele; Startseite und Raumserver lesen nur dieses Register
+src/games/<spiel>/      reine Spiel-Engine (State, reduce, viewFor) + module.ts – ohne UI und Netzwerk
+src/content/            Kategorien, Fragenpaare, Wörter (gemeinsam für Imposter und Stirnraten)
+src/components/         UI (games.tsx ordnet jedem Spiel Optionen und Online-Ansicht zu)
+src/lib/                Protokoll, useRoom, Kippsteuerung (tilt.ts, useTilt.ts)
+src/app/                Seiten (Startseite, /<spiel>/local, /online, /online/<code>)
+party/room.ts           PartyKit-Raumserver (GameRoom); Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
+tests/                  Vitest
 ```
+
+Neues Spiel: Modul unter `src/games/<spiel>/` anlegen, im Register eintragen, in `src/components/games.tsx` Optionen und Online-Ansicht ergänzen und eine Seite `/<spiel>/local` bauen. Zeit läuft immer auf dem Server (Frist im Zustand, PartyKit-Alarm löst `timeUp` aus); Clients zeigen nur den Countdown.
 
 ## Veröffentlichung
 
