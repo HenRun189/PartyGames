@@ -263,9 +263,21 @@ describe("Spielverlauf online", () => {
     expect(back).toHaveLength(3);
   });
 
-  test("restart mitten im Spiel wird abgelehnt", () => {
+  test("restart mitten im Spiel durch Nicht-Host wird abgelehnt", () => {
     const { send } = playToReveal();
-    expect(errors(send("c1", { type: "restart" }))).toHaveLength(1);
+    expect(errors(send("c2", { type: "restart" }))).toHaveLength(1);
+  });
+
+  test("Host kann ein haengendes Spiel abbrechen; Getrennte werden entfernt", () => {
+    const t = lobbyOfThree();
+    t.send("c1", { type: "start", categoryId: "tiere" });
+    t.send("c1", { type: "answer", text: "a" });
+    t.room.disconnect("c3"); // Cem geht fuer immer, Spiel wartet auf seine Antwort
+    const out = t.send("c1", { type: "restart" });
+    expect(out.map((o) => o.to).sort()).toEqual(["c1", "c2"]);
+    const lobby = out[0].msg;
+    expect(lobby.type === "lobby" && lobby.players.map((p) => p.name)).toEqual(["Anna", "Ben"]);
+    expect(errors(t.join("c4", "id-neu", "Dora"))).toHaveLength(0); // neue Runde moeglich
   });
 
   test("Host trennt mitten im Spiel -> verbundener Spieler wird Host und kann neu starten", () => {

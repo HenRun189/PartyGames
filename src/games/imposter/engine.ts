@@ -46,10 +46,11 @@ function isPlayer(state: GameState, id: string): boolean {
 
 /** Wer hat die meisten Stimmen? Bei Gleichstand an der Spitze gewinnt der Imposter. */
 function decideWinner(state: GameState, votes: Record<string, string>): "group" | "imposter" {
-  const counts: Record<string, number> = {};
-  for (const target of Object.values(votes)) counts[target] = (counts[target] ?? 0) + 1;
-  const max = Math.max(...Object.values(counts));
-  const top = Object.keys(counts).filter((id) => counts[id] === max);
+  // Map statt Objekt: Spieler-IDs wie "constructor" oder "__proto__" dürfen nichts verfälschen.
+  const counts = new Map<string, number>();
+  for (const target of Object.values(votes)) counts.set(target, (counts.get(target) ?? 0) + 1);
+  const max = Math.max(...counts.values());
+  const top = [...counts].filter(([, n]) => n === max).map(([id]) => id);
   return top.length === 1 && top[0] === state.imposterId ? "group" : "imposter";
 }
 

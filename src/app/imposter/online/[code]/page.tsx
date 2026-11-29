@@ -111,6 +111,18 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
           onStartVoting={() => send({ type: "startVoting" })}
           onRestart={() => send({ type: "restart" })}
         />
+        {view.phase !== "result" && lobby?.hostId === me.id && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (window.confirm("Spiel abbrechen und zurück zur Lobby? Wer nicht verbunden ist, wird entfernt.")) {
+                send({ type: "restart" });
+              }
+            }}
+          >
+            Spiel abbrechen (Host)
+          </Button>
+        )}
       </Page>
     );
   }

@@ -62,6 +62,26 @@ describe("Antworten", () => {
   });
 });
 
+describe("Spieler-IDs, die wie eingebaute Objekt-Namen heissen", () => {
+  for (const evil of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+    test(`Gruppe gewinnt, wenn alle den Imposter "${evil}" waehlen`, () => {
+      const players: Player[] = [
+        { id: evil, name: "Imp" },
+        { id: "a", name: "A" },
+        { id: "b", name: "B" },
+        { id: "c", name: "C" },
+      ];
+      let s = createGame(players, pair, () => 0); // players[0] ist Imposter
+      for (const p of players) s = reduce(s, { type: "answer", playerId: p.id, text: "x" });
+      s = reduce(s, { type: "startVoting" });
+      for (const p of players)
+        s = reduce(s, { type: "vote", playerId: p.id, targetId: p.id === evil ? "a" : evil });
+      expect(s.phase).toBe("result");
+      expect(s.winner).toBe("group");
+    });
+  }
+});
+
 describe("startVoting", () => {
   test("wechselt nur aus reveal in voting", () => {
     const s = start(3);

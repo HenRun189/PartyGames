@@ -80,7 +80,7 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
           {view.players.map((p) => (
             <div key={p.id} className="flex justify-between gap-4 py-2">
               <span className="break-all font-semibold">{p.name}</span>
-              <span className="break-words text-right">{view.answers?.[p.id]}</span>
+              <span className="break-words text-right">{view.answers && Object.hasOwn(view.answers, p.id) ? view.answers[p.id] : ""}</span>
             </div>
           ))}
         </Card>
@@ -119,8 +119,8 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
 
   const r = view.result;
   if (!r) return null;
-  const counts: Record<string, number> = {};
-  for (const t of Object.values(r.votes)) counts[t] = (counts[t] ?? 0) + 1;
+  const counts = new Map<string, number>();
+  for (const t of Object.values(r.votes)) counts.set(t, (counts.get(t) ?? 0) + 1);
   return (
     <div className="flex flex-col gap-4">
       <Card className="text-center">
@@ -151,7 +151,8 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
           <div key={p.id} className="flex justify-between gap-4 py-1">
             <span className="break-all">{p.name}</span>
             <span>
-              {counts[p.id] ?? 0} · wählte {r.votes[p.id] ? name(r.votes[p.id]) : "–"}
+              {counts.get(p.id) ?? 0} · wählte{" "}
+              {Object.hasOwn(r.votes, p.id) ? name(r.votes[p.id]) : "–"}
             </span>
           </div>
         ))}

@@ -37,7 +37,7 @@ export class ImposterRoom {
       case "start":
         return this.start(conn, member, msg.categoryId, msg.mode ?? "question");
       case "restart":
-        return this.restart(conn);
+        return this.restart(conn, member);
       case "answer":
         return this.act(conn, { type: "answer", playerId: member.id, text: msg.text });
       case "startVoting":
@@ -117,9 +117,12 @@ export class ImposterRoom {
     return this.viewsOut();
   }
 
-  private restart(conn: string): Outgoing {
-    if (!this.game || this.game.phase !== "result") {
-      return this.error(conn, "Neustart ist erst nach dem Ergebnis möglich.");
+  private restart(conn: string, member: Member): Outgoing {
+    if (!this.game) return this.error(conn, "Es läuft kein Spiel.");
+    // Nach dem Ergebnis darf jeder neu starten; mittendrin nur der Host (Abbruch, falls
+    // jemand für immer weg ist und die Runde sonst ewig auf ihn wartet).
+    if (this.game.phase !== "result" && member.id !== this.hostId) {
+      return this.error(conn, "Nur der Host kann das Spiel abbrechen.");
     }
     this.game = null;
     this.members = this.members.filter((m) => m.connectionId !== null);
