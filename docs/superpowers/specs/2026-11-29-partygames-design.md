@@ -18,34 +18,37 @@ Eine kostenlose Party-Games-Webapp im Stil der Splash-App: viele Mini-Spiele fü
 - Spiele, die man erst nach langem Setup spielen kann.
 - Inhalte hinter Paywall oder Registrierung.
 
-## Spielmodi (Mix, von Henri gewählt)
-- **Ein Gerät (Pass-and-Play / Gerät in der Hand):** Party-Spiele ohne geheime Infos pro Person.
-- **Online per Raumcode (jeder eigenes Handy):** Spiele mit geheimen Infos oder 2-Spieler-Klassiker.
+## Spielmodi (von Henri festgelegt)
+**Jedes Spiel muss in beiden Modi spielbar sein** (Spiel-Engine ist modus-unabhängig):
+- **Ein Handy (Pass-and-Play):** Das Gerät wird herumgereicht. Geheime Infos werden pro Person kurz angezeigt („Gerät an Anna geben → Anna tippt → verbergen → weiter"). 2-Spieler-Spiele laufen als Hot-Seat mit Sichtschutz-Bildschirm.
+- **Online per Raumcode:** Jeder auf dem eigenen Handy, Server hält die Geheimnisse.
 
 ## Spielkatalog und Phasen
 
-### Alpha – Grundgerüst + einfache Spiele
+### Alpha – nur Imposter (Grundgerüst + ein Spiel komplett)
 | Spiel | Modus | Spieler | Regeln |
 |---|---|---|---|
-| **Imposter** | Online (Raumcode) | 3–10 | Alle bekommen dieselbe Frage (z. B. „Wie oft duschst du pro Woche?"), der Imposter eine ähnliche („Wie oft kochst du pro Woche?"). Alle antworten, Antworten werden gezeigt, Diskussion, dann Abstimmung. Imposter erwischt = Gruppe gewinnt. Variante: Wort-Imposter (alle haben ein Wort, Imposter keins). |
-| **Stirnraten** | Ein Gerät | 2+ | Handy an die Stirn, Wort der Kategorie erscheint, Mitspieler erklären. Kippen nach unten = richtig, nach oben = Pass. 60 s pro Runde, Punkte pro Wort. |
-| **Tabu** | Ein Gerät | 4+ (2 Teams) | Begriff erklären ohne die 5 verbotenen Wörter. Team wechselt per Timer, Gerät zeigt Karte; Gegner kontrolliert. |
-| **4 gewinnt** | Online | 2 | Klassisch 7×6. Reconnect, Revanche. |
+| **Imposter** | Ein Handy **und** Online | 3–10 | Alle bekommen dieselbe Frage (z. B. „Wie oft duschst du pro Woche?"), der Imposter eine ähnliche („Wie oft kochst du pro Woche?"). Alle antworten, Antworten werden gezeigt, Diskussion, dann Abstimmung. Imposter erwischt = Gruppe gewinnt. Variante: Wort-Imposter (alle haben ein Wort, Imposter keins). |
 
-### Beta
-| Spiel | Modus | Spieler | Regeln |
-|---|---|---|---|
-| **Activity** | Ein Gerät | 4+ (Teams) | Begriff zeichnen / pantomimisch / erklären, Aufgabentyp zufällig; Team raten lassen, Timer. |
-| **Mind Match** (Team-Spiel) | Online | 2–6 (Teams/Paare) | Alle bekommen dasselbe Stichwort, schreiben je ein Wort; gleiche Wörter im Team = Punkt, sonst nächste Runde mit Annäherung. |
-| **Ultimate Tic-Tac-Toe** („3 gewinnt in groß", 9 Felder) | Online | 2 | 9 kleine Bretter in einem großen. Wohin man zieht, bestimmt das Brett des Gegners. 3 kleine Bretter in einer Reihe gewinnen. |
-| **Schiffe versenken** | Online | 2 | Geheime Flotte auf 10×10, abwechselnd schießen. Server prüft Treffer (keine Cheats). |
+Ziel der Alpha: Imposter in beiden Modi komplett spielbar, mit Kategorien, als Fundament für alle weiteren Spiele.
 
-### Final
-| Spiel | Modus | Spieler | Regeln |
-|---|---|---|---|
-| **Kniffel** | Online / Ein Gerät | 2–6 | 5 Würfel, 3 Würfe, 13 Kategorien, Bonus ab 63. |
-| **Schach** | Online | 2 | Volle Regeln inkl. Rochade/en passant/Umwandlung, Timer optional (Bibliothek `chess.js`). |
-| **Weitere 3–6-Spieler-Spiele** | gemischt | 3–6 | Kandidaten: Wahrheit oder Pflicht, Wer bin ich?, Wer-hat-die-Bombe (Kategorien unter Zeitdruck), Fake-or-Fakt, Wavelength-artiges Schätzspiel. Auswahl nach Beta-Feedback. |
+### Beta (jeweils Ein Handy und Online)
+| Spiel | Spieler | Regeln |
+|---|---|---|
+| **Stirnraten** | 2+ | Handy an die Stirn, Wort der Kategorie erscheint, Mitspieler erklären. Kippen nach unten = richtig, nach oben = Pass. 60 s pro Runde, Punkte pro Wort. Online: Ratender sieht nichts, andere sehen das Wort. |
+| **Tabu** | 4+ (2 Teams) | Begriff erklären ohne die 5 verbotenen Wörter. Team wechselt per Timer; Gegner kontrolliert. |
+| **4 gewinnt** | 2 | Klassisch 7×6. Reconnect, Revanche. |
+| **Activity** | 4+ (Teams) | Begriff zeichnen / pantomimisch / erklären, Aufgabentyp zufällig; Team raten lassen, Timer. |
+| **Mind Match** (Team-Spiel) | 2–6 (Teams/Paare) | Alle bekommen dasselbe Stichwort, schreiben je ein Wort; gleiche Wörter im Team = Punkt, sonst nächste Runde mit Annäherung. |
+
+### Final (jeweils Ein Handy und Online)
+| Spiel | Spieler | Regeln |
+|---|---|---|
+| **Ultimate Tic-Tac-Toe** („3 gewinnt in groß", 9 Felder) | 2 | 9 kleine Bretter in einem großen. Wohin man zieht, bestimmt das Brett des Gegners. 3 kleine Bretter in einer Reihe gewinnen. |
+| **Schiffe versenken** | 2 | Geheime Flotte auf 10×10, abwechselnd schießen. Online prüft der Server Treffer; Ein Handy mit Sichtschutz-Bildschirm. |
+| **Kniffel** | 2–6 | 5 Würfel, 3 Würfe, 13 Kategorien, Bonus ab 63. |
+| **Schach** | 2 | Volle Regeln inkl. Rochade/en passant/Umwandlung, Timer optional (Bibliothek `chess.js`). |
+| **Weitere 3–6-Spieler-Spiele** | 3–6 | Kandidaten: Wahrheit oder Pflicht, Wer bin ich?, Wer-hat-die-Bombe, Fake-or-Fakt, Wavelength-artiges Schätzspiel. Auswahl nach Beta-Feedback. |
 
 ## Kategorien und Modi (inspiriert von Splash)
 Recherche: Die Splash-Store-Seiten zeigen Spiele wie Imposter, „Wer hat die Bombe", Wahrheit oder Pflicht, 10/10, Bet Buddy, Fake or Fakt – aber **keine** konkrete Kategorienliste. Das sind also **meine Vorschläge**, nicht Splash-Kopien:
@@ -60,8 +63,7 @@ Inhalte als JSON-Dateien im Repo, leicht erweiterbar.
 - Sprache zunächst Deutsch.
 
 ## Ansätze, die ich verworfen habe
-- *Alles nur online:* zwingt Party-Spiele wie Stirnraten in Räume, unnötig aufwendig.
-- *Alles nur ein Gerät:* Imposter und Schiffe versenken gehen nicht ohne geheime Infos pro Person.
+- *Pro Spiel nur ein Modus:* von Henri verworfen, jedes Spiel soll auf einem Handy und online gehen.
 - *Ohne Server, Peer-to-Peer:* Cheating möglich, Verbindungen auf Mobilnetzen unzuverlässig.
 
 ## Offen für die Umsetzung
