@@ -2,7 +2,7 @@
 
 Kostenlose Party-Games-Webapp im Stil von Splash: Imposter, Stirnraten, Tabu, 4 gewinnt, Ultimate Tic-Tac-Toe, Schiffe versenken, Kniffel, Schach und mehr. Jedes Spiel läuft auf einem Handy (Pass-and-Play) und online per Raumcode.
 
-Plan: [docs/superpowers/specs/2026-11-29-partygames-design.md](docs/superpowers/specs/2026-11-29-partygames-design.md)
+Plan: [docs/specs/2026-11-29-partygames-design.md](docs/specs/2026-11-29-partygames-design.md)
 
 **Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online. Einstellbar: Abstimmung „In der App“ (jeder heimlich am eigenen Handy) oder „In echt“ (gemeinsam zeigen, einer tippt den Namen; online der Host) sowie ein Tipp für den Imposter im Wort-Modus (Kategorie als Hinweis).
 

@@ -8,3 +8,6 @@ next-env.d.ts
 .superpowers/
 !.env.example
 .partykit/
+AGENTS.md
+CLAUDE.md
+.claude/

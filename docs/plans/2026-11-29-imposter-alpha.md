@@ -1,14 +1,12 @@
 # Imposter (Alpha) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Imposter komplett spielbar, auf einem Handy (Pass-and-Play) und online per Raumcode, mit Kategorien.
 
 **Architecture:** Die Spiellogik ist eine reine TypeScript-Engine (`src/games/imposter/`), die weder UI noch Netzwerk kennt. Der Ein-Handy-Modus hält den Engine-State im Browser. Der Online-Modus lässt dieselbe Engine auf einem PartyKit-Raumserver laufen, der jedem Spieler nur seine eigene Sicht (`viewFor`) schickt, damit Geheimnisse nie auf fremde Handys gelangen.
 
 **Tech Stack:** Next.js (App Router) + TypeScript + Tailwind, Vitest, PartyKit (`partykit`, `partysocket`), Deployment Vercel + PartyKit.
 
-**Spec:** `docs/superpowers/specs/2026-11-29-partygames-design.md`
+**Spec:** `docs/specs/2026-11-29-partygames-design.md`
 
 ## Global Constraints
 
