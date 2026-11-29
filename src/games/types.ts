@@ -13,6 +13,8 @@ export type GameModule<S, A, V, O> = {
   minPlayers: number;
   maxPlayers: number;
   defaultOptions: O;
+  /** Frische Einstellungen mit Zufallsanteil (z. B. 5 zufällige Kategorien); Standard: `defaultOptions`. */
+  randomOptions?(rng: () => number): O;
   /** `undefined` liefert die Standardoptionen; ungültige Eingaben ergeben `null`. */
   parseOptions(raw: unknown): O | null;
   /** Strikte Prüfung einer Client-Aktion; ungültig ergibt `null`. */

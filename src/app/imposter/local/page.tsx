@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/imposter/CategoryPicker";
 import { PassScreen } from "@/components/imposter/PassScreen";
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
-import { getCategory } from "@/content/categories";
+import { getCategory, randomCategoryIds } from "@/content/categories";
 import { createGame, reduce, MAX_PLAYERS, MIN_PLAYERS } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
-import { pickPair } from "@/games/imposter/setup";
+import { pickFromCategories } from "@/games/imposter/setup";
 import type { Action, GameState } from "@/games/imposter/types";
 import { viewFor } from "@/games/imposter/view";
 
@@ -20,19 +20,25 @@ export default function LocalImposterPage() {
     names: ["", "", ""],
     ...DEFAULT_SETTINGS,
   });
+  // Zufällige Vorauswahl erst im Browser (Math.random im Render würde die Hydration stören).
+  useEffect(() => {
+    const id = setTimeout(() => setSetup((s) => ({ ...s, categoryIds: randomCategoryIds(Math.random) })), 0);
+    return () => clearTimeout(id);
+  }, []);
   const [game, setGame] = useState<GameState | null>(null);
   const [turn, setTurn] = useState<number | null>(null); // Index des Spielers, der gerade dran ist
   const [ready, setReady] = useState(false); // Sichtschutz weggetippt?
   const [error, setError] = useState<string | null>(null);
 
   function start() {
-    const category = getCategory(setup.categoryId);
-    if (!category) return;
+    const cats = setup.categoryIds.flatMap((id) => getCategory(id) ?? []);
+    if (cats.length === 0) return;
     try {
       const players = setup.names.map((name, i) => ({ id: `p${i}`, name }));
-      const g = createGame(players, pickPair(category, setup.mode, Math.random), Math.random, {
+      const { pair, categoryName } = pickFromCategories(cats, setup.mode, Math.random);
+      const g = createGame(players, pair, Math.random, {
         votingMode: setup.votingMode,
-        hint: setup.mode === "word" && setup.hint ? category.name : "",
+        hint: setup.mode === "word" && setup.hint ? categoryName : "",
       });
       setGame(g);
       setTurn(nextTurn(g, -1));

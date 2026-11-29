@@ -64,7 +64,7 @@ describe("Lobby", () => {
 
   test("start durch Nicht-Host gibt error", () => {
     const { send } = lobbyOfThree();
-    const out = startGame(send, "c2", { categoryId: "tiere" });
+    const out = startGame(send, "c2", { categoryIds: ["tiere"] });
     expect(errors(out)).toHaveLength(1);
     expect(out[0].to).toBe("c2");
   });
@@ -73,12 +73,12 @@ describe("Lobby", () => {
     const { send, join } = setup();
     join("c1", "id-anna", "Anna");
     join("c2", "id-ben", "Ben");
-    expect(errors(startGame(send, "c1", { categoryId: "tiere" }))).toHaveLength(1);
+    expect(errors(startGame(send, "c1", { categoryIds: ["tiere"] }))).toHaveLength(1);
   });
 
   test("start mit unbekannter Kategorie gibt error", () => {
     const { send } = lobbyOfThree();
-    expect(errors(startGame(send, "c1", { categoryId: "gibtsnicht" }))).toHaveLength(1);
+    expect(errors(startGame(send, "c1", { categoryIds: ["gibtsnicht"] }))).toHaveLength(1);
   });
 
   test("Namensduplikat beim Beitritt gibt error", () => {
@@ -134,7 +134,7 @@ describe("Lobby", () => {
 describe("Spielstart und Sichten", () => {
   test("jede Verbindung bekommt nur ihre eigene Sicht; Imposter-Frage nur beim Imposter", () => {
     const { send } = lobbyOfThree();
-    const out = startGame(send, "c1", { categoryId: "tiere" });
+    const out = startGame(send, "c1", { categoryIds: ["tiere"] });
     expect(out).toHaveLength(3);
     const a = viewOf(out, "c1")!;
     const b = viewOf(out, "c2")!;
@@ -147,20 +147,20 @@ describe("Spielstart und Sichten", () => {
 
   test("Wort-Modus: Imposter bekommt leeren Text", () => {
     const { send } = lobbyOfThree();
-    const out = startGame(send, "c1", { categoryId: "tiere", mode: "word" });
+    const out = startGame(send, "c1", { categoryIds: ["tiere"], mode: "word" });
     expect(viewOf(out, "c1")!.myQuestion).toBe("");
     expect(viewOf(out, "c2")!.mode).toBe("word");
   });
 
   test("zweiter start waehrend des Spiels wird abgelehnt", () => {
     const { send } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
-    expect(errors(startGame(send, "c1", { categoryId: "tiere" }))).toHaveLength(1);
+    startGame(send, "c1", { categoryIds: ["tiere"] });
+    expect(errors(startGame(send, "c1", { categoryIds: ["tiere"] }))).toHaveLength(1);
   });
 
   test("unbekannte neue ID nach Spielstart gibt error", () => {
     const { send, join } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     const out = join("c9", "id-neu", "Neu");
     expect(errors(out)).toHaveLength(1);
     expect(out[0].to).toBe("c9");
@@ -170,7 +170,7 @@ describe("Spielstart und Sichten", () => {
 describe("Reconnect", () => {
   test("gleiche playerId mit neuer connectionId bekommt die aktuelle Sicht", () => {
     const { send, join, room } = lobbyOfThree();
-    const start = startGame(send, "c1", { categoryId: "tiere" });
+    const start = startGame(send, "c1", { categoryIds: ["tiere"] });
     const before = viewOf(start, "c2")!;
     room.disconnect("c2");
     const out = join("c2-neu", "id-ben", "Ben");
@@ -181,7 +181,7 @@ describe("Reconnect", () => {
 
   test("Reconnect behaelt den Fortschritt (Antwort bleibt gezaehlt)", () => {
     const { send, join, room } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     send("c2", { type: "action", action: { type: "answer", text: "Zwei" } });
     room.disconnect("c2");
     const out = join("c2-neu", "id-ben", "Ben");
@@ -190,7 +190,7 @@ describe("Reconnect", () => {
 
   test("Trennen der alten Verbindung nach Reconnect wirft den Spieler nicht raus", () => {
     const { send, join, room } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     join("c2-neu", "id-ben", "Ben"); // neue Verbindung, alte c2 noch offen
     room.disconnect("c2"); // alte schliesst spaeter
     const out = send("c2-neu", { type: "action", action: { type: "answer", text: "Ich bin noch da" } });
@@ -210,7 +210,7 @@ describe("Reconnect", () => {
 describe("Schutz vor Identitaetsklau", () => {
   test("Wiedereinstieg mit falschem Secret wird abgelehnt und verraet nichts", () => {
     const { send, join } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     const out = join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
     expect(out).toHaveLength(1);
     expect(out[0].to).toBe("angreifer");
@@ -219,7 +219,7 @@ describe("Schutz vor Identitaetsklau", () => {
 
   test("die echte Verbindung bleibt nach einem Klau-Versuch aktiv", () => {
     const { send, join } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
     const out = send("c2", { type: "action", action: { type: "answer", text: "ich bin noch ich" } });
     expect(errors(out)).toHaveLength(0);
@@ -229,7 +229,7 @@ describe("Schutz vor Identitaetsklau", () => {
 
   test("der Angreifer kann danach nicht als Ben handeln", () => {
     const { send, join } = lobbyOfThree();
-    startGame(send, "c1", { categoryId: "tiere" });
+    startGame(send, "c1", { categoryIds: ["tiere"] });
     join("angreifer", "id-ben", "Ben", "falsches-secret-0123456789");
     expect(errors(send("angreifer", { type: "action", action: { type: "answer", text: "x" } }))).toHaveLength(1);
   });
@@ -244,7 +244,7 @@ describe("Schutz vor Identitaetsklau", () => {
 describe("Spielverlauf online", () => {
   function playToReveal() {
     const t = lobbyOfThree();
-    startGame(t.send, "c1", { categoryId: "tiere" });
+    startGame(t.send, "c1", { categoryIds: ["tiere"] });
     t.send("c1", { type: "action", action: { type: "answer", text: "a" } });
     t.send("c2", { type: "action", action: { type: "answer", text: "b" } });
     const out = t.send("c3", { type: "action", action: { type: "answer", text: "c" } });
@@ -262,7 +262,7 @@ describe("Spielverlauf online", () => {
 
   test("doppelte Antwort erzeugt keine Ausgabe", () => {
     const t = lobbyOfThree();
-    startGame(t.send, "c1", { categoryId: "tiere" });
+    startGame(t.send, "c1", { categoryIds: ["tiere"] });
     t.send("c2", { type: "action", action: { type: "answer", text: "b" } });
     expect(t.send("c2", { type: "action", action: { type: "answer", text: "andere" } })).toEqual([]);
   });
@@ -290,7 +290,7 @@ describe("Spielverlauf online", () => {
 
   test("Host kann ein haengendes Spiel abbrechen; Getrennte werden entfernt", () => {
     const t = lobbyOfThree();
-    startGame(t.send, "c1", { categoryId: "tiere" });
+    startGame(t.send, "c1", { categoryIds: ["tiere"] });
     t.send("c1", { type: "action", action: { type: "answer", text: "a" } });
     t.room.disconnect("c3"); // Cem geht fuer immer, Spiel wartet auf seine Antwort
     const out = t.send("c1", { type: "restart" });
@@ -313,7 +313,7 @@ describe("Spielverlauf online", () => {
     const back = send("c2", { type: "restart" });
     const lobby = back.find((o) => o.to === "c2")!.msg;
     expect(lobby.type === "lobby" && lobby.hostId).toBe("id-ben"); // Anna war Host, Ben uebernahm
-    expect(errors(startGame(send, "c1b", { categoryId: "tiere" }))).toHaveLength(1);
+    expect(errors(startGame(send, "c1b", { categoryIds: ["tiere"] }))).toHaveLength(1);
   });
 });
 

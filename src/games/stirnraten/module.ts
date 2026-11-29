@@ -1,9 +1,9 @@
-import { getCategory } from "../../content/categories";
+import { DEFAULT_CATEGORY_IDS, parseCategoryIds, randomCategoryIds, wordsOf } from "../../content/categories";
 import type { GameModule } from "../types";
 import { MAX_PLAYERS, MIN_PLAYERS, createGame, deadline, reduce, viewFor } from "./engine";
 import type { Action, Options, State, View } from "./types";
 
-export const DEFAULT_STIRNRATEN_OPTIONS: Options = { categoryId: "tiere", seconds: 60, rounds: 1 };
+export const DEFAULT_STIRNRATEN_OPTIONS: Options = { categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 };
 
 export const SECONDS_CHOICES = [30, 60, 90] as const;
 export const ROUNDS_CHOICES = [1, 2, 3] as const;
@@ -25,14 +25,16 @@ export const stirnratenModule: GameModule<State, Action, View, Options> = {
     const m = asRecord(raw);
     if (!m) return null;
     const d = DEFAULT_STIRNRATEN_OPTIONS;
-    const categoryId = m.categoryId ?? d.categoryId;
+    const categoryIds = parseCategoryIds(m.categoryIds ?? d.categoryIds);
     const seconds = m.seconds ?? d.seconds;
     const rounds = m.rounds ?? d.rounds;
-    if (typeof categoryId !== "string" || !getCategory(categoryId)) return null;
+    if (categoryIds === null) return null;
     if (seconds !== 30 && seconds !== 60 && seconds !== 90) return null;
     if (rounds !== 1 && rounds !== 2 && rounds !== 3) return null;
-    return { categoryId, seconds, rounds };
+    return { categoryIds, seconds, rounds };
   },
+
+  randomOptions: (rng) => ({ ...DEFAULT_STIRNRATEN_OPTIONS, categoryIds: randomCategoryIds(rng) }),
 
   parseAction(raw) {
     const m = asRecord(raw);
@@ -54,9 +56,9 @@ export const stirnratenModule: GameModule<State, Action, View, Options> = {
   },
 
   create(players, options, rng, now) {
-    const category = getCategory(options.categoryId);
-    if (!category) throw new Error("Unbekannte Kategorie.");
-    return createGame(players, options, category.words, rng, now);
+    const words = wordsOf(options.categoryIds);
+    if (words.length === 0) throw new Error("Keine Kategorie gewählt.");
+    return createGame(players, options, words, rng, now);
   },
 
   reduce,

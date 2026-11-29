@@ -2,9 +2,16 @@ import { wordToPair, type Category, type QuestionPair } from "../../content/cate
 
 export type Mode = "question" | "word";
 
-/** Wählt zufällig ein Fragenpaar oder ein Wort aus der Kategorie. */
-export function pickPair(category: Category, mode: Mode, rng: () => number): QuestionPair {
-  const pick = <T,>(items: T[]): T =>
-    items[Math.min(items.length - 1, Math.floor(rng() * items.length))];
-  return mode === "word" ? wordToPair(pick(category.words)) : pick(category.pairs);
+/** Wirft Fragenpaare bzw. Wörter aller gewählten Kategorien in einen Topf und zieht zufällig eins. */
+export function pickFromCategories(
+  cats: Category[],
+  mode: Mode,
+  rng: () => number,
+): { pair: QuestionPair; categoryName: string } {
+  const pool = cats.flatMap((c) =>
+    mode === "word"
+      ? c.words.map((w) => ({ pair: wordToPair(w), categoryName: c.name }))
+      : c.pairs.map((pair) => ({ pair, categoryName: c.name })),
+  );
+  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
 }

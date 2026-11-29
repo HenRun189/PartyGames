@@ -1,14 +1,13 @@
 "use client";
 
-import { categories } from "@/content/categories";
+import { CategoriesPicker } from "@/components/CategoriesPicker";
+import { DEFAULT_CATEGORY_IDS } from "@/content/categories";
 import type { Mode } from "@/games/imposter/setup";
 import type { VotingMode } from "@/games/imposter/types";
-import { Segmented, inputClass } from "@/components/ui";
-
-export const DEFAULT_CATEGORY = "alltag";
+import { Segmented } from "@/components/ui";
 
 export type Settings = {
-  categoryId: string;
+  categoryIds: string[];
   mode: Mode;
   votingMode: VotingMode;
   /** Tipp für den Imposter; wirkt nur im Wort-Modus. */
@@ -16,7 +15,7 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  categoryId: DEFAULT_CATEGORY,
+  categoryIds: DEFAULT_CATEGORY_IDS,
   mode: "question",
   votingMode: "app",
   hint: false,
@@ -37,23 +36,7 @@ export function CategoryPicker({ settings, onChange }: { settings: Settings; onC
         ]}
         onChange={(mode) => set({ mode })}
       />
-      <div className="flex flex-col gap-1">
-        <label htmlFor="category" className="text-sm text-neutral-500">
-          Kategorie
-        </label>
-        <select
-          id="category"
-          className={inputClass}
-          value={settings.categoryId}
-          onChange={(e) => set({ categoryId: e.target.value })}
-        >
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CategoriesPicker selected={settings.categoryIds} onChange={(categoryIds) => set({ categoryIds })} />
       <Segmented
         label="Abstimmung"
         value={settings.votingMode}

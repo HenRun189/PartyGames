@@ -458,3 +458,35 @@ export function getCategory(id: string): Category | undefined {
 export function wordToPair(word: string): QuestionPair {
   return { main: word, imposter: "" };
 }
+
+/** Standard-Vorauswahl: die ersten 5 Kategorien (ohne 18+). Zufällig wird sie über `randomCategoryIds`. */
+export const DEFAULT_CATEGORY_IDS: string[] = categories.filter((c) => !c.adult).slice(0, 5).map((c) => c.id);
+
+/** Wie viele Kategorien standardmäßig vorgewählt sind. */
+export const DEFAULT_CATEGORY_COUNT = 5;
+
+/** `n` zufällige, verschiedene Kategorien ohne 18+ (die bleibt Handarbeit). Mit `rng() === 0` die ersten n. */
+export function randomCategoryIds(rng: () => number, n = DEFAULT_CATEGORY_COUNT): string[] {
+  const rest = categories.filter((c) => !c.adult).map((c) => c.id);
+  const out: string[] = [];
+  while (out.length < n && rest.length > 0) {
+    out.push(rest.splice(Math.min(rest.length - 1, Math.floor(rng() * rest.length)), 1)[0]);
+  }
+  return out;
+}
+
+/** Prüft eine Auswahl: nicht leer, nur bekannte IDs (sonst `null`), Dubletten entfernt. */
+export function parseCategoryIds(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > categories.length * 2) return null;
+  const out: string[] = [];
+  for (const id of raw) {
+    if (typeof id !== "string" || !categories.some((c) => c.id === id)) return null;
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Alle Wörter der gewählten Kategorien in einem Topf (ohne Dubletten). */
+export function wordsOf(ids: string[]): string[] {
+  return [...new Set(ids.flatMap((id) => getCategory(id)?.words ?? []))];
+}

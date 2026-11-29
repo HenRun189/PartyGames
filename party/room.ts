@@ -29,14 +29,16 @@ export class GameRoom {
   private connToPlayer = new Map<string, string>();
   private hostId = "";
   private gameId = DEFAULT_GAME_ID;
-  private options: unknown = games[DEFAULT_GAME_ID].defaultOptions;
+  private options: unknown;
   private game: unknown = null;
   private running = false;
 
   constructor(
     private rng: () => number = Math.random,
     private clock: () => number = () => Date.now(),
-  ) {}
+  ) {
+    this.options = this.freshOptions(DEFAULT_GAME_ID);
+  }
 
   handle(conn: string, msg: ClientMessage): Outgoing {
     if (msg.type === "join") return this.join(conn, msg.playerId, msg.secret, msg.name);
@@ -99,6 +101,11 @@ export class GameRoom {
 
   // --- intern ---
 
+  private freshOptions(gameId: string): unknown {
+    const mod = games[gameId];
+    return mod.randomOptions ? mod.randomOptions(this.rng) : mod.defaultOptions;
+  }
+
   private module(): AnyGameModule {
     return games[this.gameId];
   }
@@ -142,7 +149,8 @@ export class GameRoom {
     if (this.running) return this.error(conn, "Das Spiel läuft schon.");
     if (member.id !== this.hostId) return this.error(conn, "Nur der Host wählt das Spiel.");
     if (!Object.hasOwn(games, gameId)) return this.error(conn, "Unbekanntes Spiel.");
-    const options = games[gameId].parseOptions(rawOptions);
+    // Ohne Angabe (Spielwechsel in der Lobby) gibt es frische Einstellungen, z. B. 5 zufällige Kategorien.
+    const options = rawOptions === undefined ? this.freshOptions(gameId) : games[gameId].parseOptions(rawOptions);
     if (options === null) return this.error(conn, "Ungültige Einstellungen.");
     this.gameId = gameId;
     this.options = options;

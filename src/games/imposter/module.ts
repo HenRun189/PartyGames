@@ -1,12 +1,13 @@
-import { getCategory } from "../../content/categories";
+import { DEFAULT_CATEGORY_IDS, getCategory, parseCategoryIds, randomCategoryIds } from "../../content/categories";
 import type { GameModule } from "../types";
 import { createGame, reduce as engineReduce } from "./engine";
-import { pickPair, type Mode } from "./setup";
+import { pickFromCategories, type Mode } from "./setup";
 import type { Action as EngineAction, GameState, VotingMode } from "./types";
 import { viewFor, type PlayerView } from "./view";
 
 export type ImposterOptions = {
-  categoryId: string;
+  /** Fragen bzw. Wörter aller gewählten Kategorien werden gemischt (mindestens eine). */
+  categoryIds: string[];
   mode: Mode;
   votingMode: VotingMode;
   /** Tipp für den Imposter; wirkt nur im Wort-Modus. */
@@ -21,7 +22,7 @@ export type ImposterAction =
   | { type: "accuse"; targetId: string };
 
 export const DEFAULT_IMPOSTER_OPTIONS: ImposterOptions = {
-  categoryId: "alltag",
+  categoryIds: DEFAULT_CATEGORY_IDS,
   mode: "question",
   votingMode: "app",
   hint: false,
@@ -44,16 +45,18 @@ export const imposterModule: GameModule<GameState, ImposterAction, PlayerView, I
     const m = asRecord(raw);
     if (!m) return null;
     const d = DEFAULT_IMPOSTER_OPTIONS;
-    const categoryId = m.categoryId ?? d.categoryId;
+    const categoryIds = parseCategoryIds(m.categoryIds ?? d.categoryIds);
     const mode = m.mode ?? d.mode;
     const votingMode = m.votingMode ?? d.votingMode;
     const hint = m.hint ?? d.hint;
-    if (typeof categoryId !== "string" || !getCategory(categoryId)) return null;
+    if (categoryIds === null) return null;
     if (mode !== "question" && mode !== "word") return null;
     if (votingMode !== "app" && votingMode !== "real") return null;
     if (typeof hint !== "boolean") return null;
-    return { categoryId, mode, votingMode, hint };
+    return { categoryIds, mode, votingMode, hint };
   },
+
+  randomOptions: (rng) => ({ ...DEFAULT_IMPOSTER_OPTIONS, categoryIds: randomCategoryIds(rng) }),
 
   parseAction(raw) {
     const m = asRecord(raw);
@@ -73,12 +76,13 @@ export const imposterModule: GameModule<GameState, ImposterAction, PlayerView, I
   },
 
   create(players, options, rng) {
-    const category = getCategory(options.categoryId);
-    if (!category) throw new Error("Unbekannte Kategorie.");
-    return createGame(players, pickPair(category, options.mode, rng), rng, {
+    const cats = options.categoryIds.flatMap((id) => getCategory(id) ?? []);
+    if (cats.length === 0) throw new Error("Keine Kategorie gewählt.");
+    const { pair, categoryName } = pickFromCategories(cats, options.mode, rng);
+    return createGame(players, pair, rng, {
       votingMode: options.votingMode,
       // Tipp nur im Wort-Modus; bei Fragen wüsste sonst jeder, wer anders gefragt wurde.
-      hint: options.mode === "word" && options.hint ? category.name : "",
+      hint: options.mode === "word" && options.hint ? categoryName : "",
     });
   },
 

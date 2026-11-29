@@ -34,6 +34,10 @@ export type GameUi = {
   OnlineView: ComponentType<RoomGameProps>;
 };
 
+function catNames(ids: string[]): string {
+  return ids.map((id) => getCategory(id)?.name ?? id).join(", ");
+}
+
 function ImposterOptions({ options, onChange }: OptionsProps) {
   return <CategoryPicker settings={options as Settings} onChange={onChange} />;
 }
@@ -47,7 +51,7 @@ export const gameUi: Record<string, GameUi> = {
     Options: ImposterOptions,
     summary(options) {
       const o = options as Settings;
-      const cat = getCategory(o.categoryId)?.name ?? o.categoryId;
+      const cat = catNames(o.categoryIds);
       return `${o.mode === "word" ? "Wörter" : "Fragen"} · ${cat} · Abstimmung ${
         o.votingMode === "app" ? "in der App" : "in echt"
       }`;
@@ -58,7 +62,7 @@ export const gameUi: Record<string, GameUi> = {
     Options: StirnratenOptionsAdapter,
     summary(options) {
       const o = options as StirnratenOpts;
-      const cat = getCategory(o.categoryId)?.name ?? o.categoryId;
+      const cat = catNames(o.categoryIds);
       return `${cat} · ${o.seconds} s pro Zug · ${o.rounds} ${o.rounds === 1 ? "Durchgang" : "Durchgänge"}`;
     },
     OnlineView: StirnratenOnlineView,

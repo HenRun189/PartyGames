@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createGame, reduce } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
-import { pickPair } from "@/games/imposter/setup";
+import { pickFromCategories } from "@/games/imposter/setup";
 import { getCategory } from "@/content/categories";
 import type { Player } from "@/games/imposter/types";
 
@@ -45,14 +45,14 @@ describe("nextTurn", () => {
   });
 });
 
-describe("pickPair", () => {
+describe("pickFromCategories (eine Kategorie)", () => {
   const cat = getCategory("tiere")!;
   test("Fragen-Modus liefert ein Paar der Kategorie", () => {
-    const p = pickPair(cat, "question", () => 0);
+    const p = pickFromCategories([cat], "question", () => 0).pair;
     expect(p).toEqual(cat.pairs[0]);
-    expect(pickPair(cat, "question", () => 0.999)).toEqual(cat.pairs[cat.pairs.length - 1]);
+    expect(pickFromCategories([cat], "question", () => 0.999).pair).toEqual(cat.pairs[cat.pairs.length - 1]);
   });
   test("Wort-Modus liefert ein Wort mit leerer Imposter-Frage", () => {
-    expect(pickPair(cat, "word", () => 0)).toEqual({ main: cat.words[0], imposter: "" });
+    expect(pickFromCategories([cat], "word", () => 0).pair).toEqual({ main: cat.words[0], imposter: "" });
   });
 });

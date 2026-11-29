@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { GameRoom } from "../../party/room";
+import { DEFAULT_CATEGORY_IDS, wordsOf } from "@/content/categories";
 import { stirnratenModule } from "@/games/stirnraten/module";
 import type { View } from "@/games/stirnraten/types";
 import type { ClientMessage, ServerMessage } from "@/lib/protocol";
@@ -16,7 +17,7 @@ function setup() {
   const join = (c: "c1" | "c2" | "c3", conn: string = c): Out =>
     send(conn, { type: "join", playerId: ids[c], secret: `secret-of-${ids[c]}-0123456789`, name: names[c] });
   (["c1", "c2", "c3"] as const).forEach((c) => join(c));
-  send("c1", { type: "selectGame", gameId: "stirnraten", options: { categoryId: "tiere", seconds: 30 } });
+  send("c1", { type: "selectGame", gameId: "stirnraten", options: { categoryIds: ["tiere"], seconds: 30 } });
   const act = (c: string, action: unknown) => send(c, { type: "action", action });
   return { room, send, join, act, advance: (ms: number) => (t += ms), now: () => t };
 }
@@ -146,11 +147,32 @@ describe("Stirnraten-Modul: Eingaben", () => {
   const m = stirnratenModule;
 
   test("Optionen: Standard, Teilangaben und ungueltige Werte", () => {
-    expect(m.parseOptions(undefined)).toEqual({ categoryId: "tiere", seconds: 60, rounds: 1 });
-    expect(m.parseOptions({ seconds: 90 })).toEqual({ categoryId: "tiere", seconds: 90, rounds: 1 });
-    for (const bad of [null, 5, "x", [], { seconds: 45 }, { rounds: 4 }, { categoryId: "nix" }, { seconds: "60" }]) {
+    expect(m.parseOptions(undefined)).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 });
+    expect(m.parseOptions({ seconds: 90 })).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 90, rounds: 1 });
+    for (const bad of [null, 5, "x", [], { seconds: 45 }, { rounds: 4 }, { categoryIds: ["nix"] }, { seconds: "60" }]) {
       expect(m.parseOptions(bad), JSON.stringify(bad)).toBeNull();
     }
+  });
+
+  test("Kategorien: leere Auswahl und unbekannte IDs werden abgelehnt, Mischung nutzt alle gewaehlten", () => {
+    expect(m.parseOptions({ categoryIds: [] })).toBeNull();
+    expect(m.parseOptions({ categoryIds: ["tiere", "nix"] })).toBeNull();
+    expect(m.parseOptions({ categoryIds: "tiere" })).toBeNull();
+    expect(m.parseOptions({ categoryIds: ["tiere", "essen"] })?.categoryIds).toEqual(["tiere", "essen"]);
+    const s = m.create(
+      [{ id: "a", name: "A" }, { id: "b", name: "B" }],
+      { categoryIds: ["tiere", "essen"], seconds: 30, rounds: 1 },
+      () => 0,
+      0,
+    );
+    expect(new Set(s.words)).toEqual(new Set(wordsOf(["tiere", "essen"])));
+  });
+
+  test("randomOptions: 5 zufaellige Kategorien, Rest bleibt Standard", () => {
+    const o = m.randomOptions!(() => 0.5);
+    expect(o.categoryIds).toHaveLength(5);
+    expect(o.seconds).toBe(60);
+    expect(DEFAULT_CATEGORY_IDS).toHaveLength(5);
   });
 
   test("Aktionen: gueltige werden erkannt, timeUp und Muell nicht", () => {

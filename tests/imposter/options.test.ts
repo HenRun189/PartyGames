@@ -117,7 +117,7 @@ describe("Raum: Optionen online", () => {
 
   test("Wort-Modus + Tipp: nur der Imposter bekommt den Kategorienamen als Tipp", () => {
     const { send } = lobby();
-    const out = startGame(send, "c1", { categoryId: "tiere", mode: "word", hint: true });
+    const out = startGame(send, "c1", { categoryIds: ["tiere"], mode: "word", hint: true });
     expect(view(out, "c1")!.myHint).toBe("Tiere");
     expect(view(out, "c2")!.myHint).toBe("");
     expect(JSON.stringify(view(out, "c2"))).not.toContain("Tiere");
@@ -125,19 +125,36 @@ describe("Raum: Optionen online", () => {
 
   test("Fragen-Modus: Tipp wird ignoriert (niemand soll sich verraten)", () => {
     const { send } = lobby();
-    const out = startGame(send, "c1", { categoryId: "tiere", mode: "question", hint: true });
+    const out = startGame(send, "c1", { categoryIds: ["tiere"], mode: "question", hint: true });
     for (const c of ["c1", "c2", "c3"]) expect(view(out, c)!.myHint).toBe("");
   });
 
   test("in echt: nur der Host darf den Verdaechtigen antippen", () => {
     const { send } = lobby();
-    startGame(send, "c1", { categoryId: "tiere", votingMode: "real" });
+    startGame(send, "c1", { categoryIds: ["tiere"], votingMode: "real" });
     for (const c of ["c1", "c2", "c3"]) send(c, { type: "action", action: { type: "answer", text: "x" } });
     send("c2", { type: "action", action: { type: "startVoting" } });
     expect(errs(send("c2", { type: "action", action: { type: "accuse", targetId: "id-Anna" } }))).toHaveLength(1);
     const out = send("c1", { type: "action", action: { type: "accuse", targetId: "id-Anna" } }); // Anna = Imposter
     expect(view(out, "c3")!.phase).toBe("result");
     expect(view(out, "c3")!.result?.winner).toBe("group");
+  });
+
+  test("mehrere Kategorien: Optionen werden geprueft, Tipp nennt die Kategorie des gezogenen Worts", () => {
+    const { send } = lobby();
+    expect(errs(send("c1", { type: "selectGame", gameId: "imposter", options: { categoryIds: [] } }))).toHaveLength(1);
+    expect(errs(send("c1", { type: "selectGame", gameId: "imposter", options: { categoryIds: ["tiere", "nix"] } }))).toHaveLength(1);
+    // rng 0: erstes Wort der ersten Kategorie ("tiere"), auch wenn "essen" mit im Topf liegt
+    const out = startGame(send, "c1", { categoryIds: ["tiere", "essen"], mode: "word", hint: true });
+    expect(view(out, "c1")!.myHint).toBe("Tiere");
+    expect(view(out, "c2")!.myQuestion).toBe("Katze");
+  });
+
+  test("selectGame ohne Optionen gibt frische (zufaellige) Kategorien", () => {
+    const { send } = lobby();
+    const out = send("c1", { type: "selectGame", gameId: "imposter" });
+    const m = out[0].msg;
+    expect(m.type === "lobby" && (m.options as { categoryIds: string[] }).categoryIds).toHaveLength(5);
   });
 
   test("selectGame-Nachricht wird geparst, Optionen prueft das Modul", () => {

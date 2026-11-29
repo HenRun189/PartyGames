@@ -1,6 +1,7 @@
 import type { Player } from "../types";
 
-export type Options = { categoryId: string; seconds: 30 | 60 | 90; rounds: 1 | 2 | 3 };
+export type Options = { /** Wörter aller gewählten Kategorien werden gemischt (mindestens eine). */
+  categoryIds: string[]; seconds: 30 | 60 | 90; rounds: 1 | 2 | 3 };
 
 export type Phase = "ready" | "countdown" | "playing" | "turnEnd" | "final";
 
