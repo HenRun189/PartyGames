@@ -51,9 +51,10 @@ Ziel der Alpha: Imposter in beiden Modi komplett spielbar, mit Kategorien, als F
 | **Weitere 3–6-Spieler-Spiele** | 3–6 | Kandidaten: Wahrheit oder Pflicht, Wer bin ich?, Wer-hat-die-Bombe, Fake-or-Fakt, Wavelength-artiges Schätzspiel. Auswahl nach Beta-Feedback. |
 
 ## Kategorien und Modi (inspiriert von Splash)
-Recherche: Die Splash-Store-Seiten zeigen Spiele wie Imposter, „Wer hat die Bombe", Wahrheit oder Pflicht, 10/10, Bet Buddy, Fake or Fakt – aber **keine** konkrete Kategorienliste. Das sind also **meine Vorschläge**, nicht Splash-Kopien:
-Familie · Freunde · Party · Pärchen · 18+ (separat, bewusst aktivieren) · Essen & Trinken · Filme & Serien · Tiere · Sport · Musik · Reisen · Alltag.
-Inhalte als JSON-Dateien im Repo, leicht erweiterbar.
+Recherche: Die Splash-Store-Seite nennt keine Kategorienliste (nur „über 60 Kategorien" im Bomben-Spiel, die meisten kostenpflichtig). Die Liste unten ist deshalb **meine eigene breite Auswahl** (Henris Beispiele: Tiere, Spiele, Gen Z, Physik), alle gratis:
+Tiere · Essen & Trinken · Spiele (Video-/Brettspiele) · Gen Z (Slang, Trends) · Physik & Wissenschaft · Filme & Serien · Musik · Sport · Länder & Orte · Berufe · Promis & Influencer · Marken · Alltagsgegenstände · Schule & Uni · Natur · Geschichte · Mythologie · Familie · Freunde · Party · Pärchen · 18+ (separat, bewusst aktivieren).
+**Imposter hat zwei Inhaltsarten pro Kategorie:** *Fragen* (Fragenpaare) und *Wörter* (ein Wort, der Imposter kennt es nicht und gibt trotzdem ein Hinweiswort ab). Der Spielablauf ist derselbe.
+Inhalte als Dateien im Repo, leicht erweiterbar.
 
 ## Technik (meine Entscheidungen, korrigierbar)
 - **Next.js (App Router) + TypeScript + Tailwind**, mobile-first, später PWA.

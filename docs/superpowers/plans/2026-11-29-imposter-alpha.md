@@ -71,11 +71,12 @@ tests/imposter/*.test.ts         – Engine-, View-, Content- und Server-Tests
 **Interfaces:**
 - Produces:
   - `type QuestionPair = { main: string; imposter: string }`
-  - `type Category = { id: string; name: string; adult: boolean; pairs: QuestionPair[] }`
+  - `type Category = { id: string; name: string; adult: boolean; pairs: QuestionPair[]; words: string[] }`
   - `export const categories: Category[]`
   - `export function getCategory(id: string): Category | undefined`
+  - `export function wordToPair(word: string): QuestionPair` → `{ main: word, imposter: "" }` (Wort-Modus: Imposter sieht „Du bist der Imposter!" statt eines Wortes; alle geben ein Hinweiswort ab, Ablauf wie bei Fragen)
 
-- [ ] **Step 1: Test schreiben** in `content.test.ts`: (a) jede Kategorie hat ≥ 10 Paare, (b) kein Paar hat `main === imposter`, (c) alle `id`s eindeutig, (d) genau die Kategorien `familie`, `freunde`, `party`, `paerchen`, `essen`, `filme`, `tiere`, `sport`, `musik`, `reisen`, `alltag` mit `adult: false` existieren, `18plus` mit `adult: true`.
+- [ ] **Step 1: Test schreiben** in `content.test.ts`: (a) jede Kategorie hat ≥ 10 Paare und ≥ 20 Wörter, (b) kein Paar hat `main === imposter`, (c) alle `id`s eindeutig, (d) die Kategorien `tiere`, `essen`, `spiele`, `genz`, `physik`, `filme`, `musik`, `sport`, `orte`, `berufe`, `promis`, `marken`, `alltag`, `schule`, `natur`, `geschichte`, `mythologie`, `familie`, `freunde`, `party`, `paerchen` mit `adult: false` existieren, `18plus` mit `adult: true`, (e) `wordToPair("Katze")` liefert `{ main: "Katze", imposter: "" }`.
 - [ ] **Step 2:** Test ausführen, erwartet FAIL (Modul fehlt).
 - [ ] **Step 3:** `categories.ts` mit Inhalten füllen. Ein Paar ist eine Frage plus ähnliche Frage, z. B. `{ main: "Wie oft duschst du pro Woche?", imposter: "Wie oft kochst du pro Woche?" }`. Die ähnliche Frage muss dieselbe Antwortform haben (Zahl/Ja-Nein/Wort), damit der Imposter nicht sofort auffällt. 10+ Paare je Kategorie auf Deutsch.
 - [ ] **Step 4:** Test ausführen, erwartet PASS.
