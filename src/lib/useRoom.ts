@@ -10,7 +10,17 @@ const ID_KEY_PREFIX = "partygames.playerId.";
 const SECRET_KEY = "partygames.secret";
 export const NAME_KEY = "partygames.name";
 
-export const PARTYKIT_HOST = process.env.NEXT_PUBLIC_PARTYKIT_HOST ?? "127.0.0.1:1999";
+/**
+ * Raumserver: lokal ein eigener Node-Prozess (`npm run dev:ws`, Port 3101). Live läuft er hinter
+ * nginx unter derselben Adresse wie die Seite (`<host>/<basePath>/ws/<Raumcode>`).
+ */
+const WS_HOST_OVERRIDE = process.env.NEXT_PUBLIC_WS_HOST;
+const WS_PREFIX = process.env.NEXT_PUBLIC_WS_PREFIX;
+
+function socketTarget(): { host: string; prefix?: string } {
+  if (WS_HOST_OVERRIDE) return { host: WS_HOST_OVERRIDE, prefix: WS_PREFIX };
+  return { host: window.location.host, prefix: WS_PREFIX ?? "ws" };
+}
 
 function randomId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -61,7 +71,7 @@ export function useRoom(code: string, name: string | null) {
 
   useEffect(() => {
     if (!name) return;
-    const socket = new PartySocket({ host: PARTYKIT_HOST, room: code });
+    const socket = new PartySocket({ ...socketTarget(), room: code });
     socketRef.current = socket;
 
     socket.addEventListener("open", () => {

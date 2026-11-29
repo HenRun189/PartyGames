@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GameRoom } from "../party/room";
+import { GameRoom } from "../server/room";
 import { DEFAULT_IMPOSTER_OPTIONS } from "@/games/imposter/module";
 import type { PlayerView } from "@/games/imposter/view";
 import {

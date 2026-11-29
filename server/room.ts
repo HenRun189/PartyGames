@@ -1,4 +1,3 @@
-import type * as Party from "partykit/server";
 import { sanitizeName } from "../src/games/imposter/engine";
 import { games, type AnyGameModule } from "../src/games/registry";
 import type { Player } from "../src/games/types";
@@ -22,7 +21,7 @@ const DEFAULT_GAME_ID = "imposter";
 /**
  * Raumlogik ohne Netzwerk: Mitglieder, Host, Wiedereinstieg und Zeit. Das Spiel selbst steckt im
  * gewählten `GameModule`. Nimmt Nachrichten pro Verbindung entgegen und liefert zurück, wer welche
- * Nachricht bekommt. Der PartyKit-Server unten verdrahtet das nur mit WebSockets und Alarm.
+ * Nachricht bekommt. Der Node-Server (server/ws.ts) verdrahtet das nur mit WebSockets und Timern.
  */
 export class GameRoom {
   private members: Member[] = [];
@@ -82,7 +81,7 @@ export class GameRoom {
     return this.running ? (this.module().deadline?.(this.game) ?? null) : null;
   }
 
-  /** Schaltet den Zustand weiter, wenn die Frist erreicht ist (vom PartyKit-Alarm aufgerufen). */
+  /** Schaltet den Zustand weiter, wenn die Frist erreicht ist (vom Server-Timer aufgerufen). */
   timeUp(): Outgoing {
     if (!this.running) return [];
     const mod = this.module();
@@ -252,42 +251,5 @@ export class GameRoom {
 
   private viewsOut(): Outgoing {
     return this.members.filter((m) => m.connectionId).map((m) => this.viewTo(m));
-  }
-}
-
-/** PartyKit-Anbindung: ein Raum pro Raumcode; der Alarm löst Zeitablauf-Übergänge aus. */
-export default class GameServer implements Party.Server {
-  private room = new GameRoom();
-
-  constructor(readonly party: Party.Room) {}
-
-  async onMessage(message: string | ArrayBuffer, sender: Party.Connection) {
-    const msg = parseClientMessage(message);
-    if (!msg) {
-      sender.send(JSON.stringify({ type: "error", message: "Ungültige Nachricht." } satisfies ServerMessage));
-      return;
-    }
-    this.deliver(this.room.handle(sender.id, msg));
-    await this.schedule();
-  }
-
-  async onClose(connection: Party.Connection) {
-    this.deliver(this.room.disconnect(connection.id));
-    await this.schedule();
-  }
-
-  async onAlarm() {
-    this.deliver(this.room.timeUp());
-    await this.schedule();
-  }
-
-  private async schedule() {
-    const next = this.room.nextDeadline();
-    if (next === null) await this.party.storage.deleteAlarm();
-    else await this.party.storage.setAlarm(next);
-  }
-
-  private deliver(out: Outgoing) {
-    for (const { to, msg } of out) this.party.getConnection(to)?.send(JSON.stringify(msg));
   }
 }

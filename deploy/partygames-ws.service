@@ -1,0 +1,25 @@
+[Unit]
+Description=PartyGames Raumserver (WebSocket)
+After=network.target
+
+[Service]
+User=partygames
+Group=partygames
+WorkingDirectory=/opt/partygames
+Environment=WS_PORT=3101
+Environment=WS_HOST=127.0.0.1
+Environment=WS_ALLOWED_ORIGINS=https://henrun.de,https://www.henrun.de
+Environment=WS_MAX_ROOMS=100
+# Der Server ist klein; die Grenze schützt die anderen Dienste auf dieser Maschine.
+Environment=NODE_OPTIONS=--max-old-space-size=64
+MemoryMax=120M
+ExecStart=/usr/bin/node /opt/partygames/ws.cjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

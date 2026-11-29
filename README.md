@@ -10,29 +10,32 @@ Plan: [docs/specs/2026-11-29-partygames-design.md](docs/specs/2026-11-29-partyga
 
 ## Lokale Entwicklung
 
-Voraussetzung: Node.js 20+.
+Voraussetzung: Node.js 22+.
 
 ```
 npm install
-cp .env.example .env.local   # optional, Standard ist der lokale PartyKit-Server
+cp .env.example .env.local   # zeigt auf den lokalen Raumserver (127.0.0.1:3101)
 npm run dev                  # Web-App auf http://localhost:3000
-npx partykit dev             # Online-Raumserver auf 127.0.0.1:1999 (zweites Terminal)
+npm run dev:ws               # Online-Raumserver auf 127.0.0.1:3101 (zweites Terminal)
 npm test                     # Vitest
-npm run build                # Produktions-Build
+npm run build                # normaler Produktions-Build
 ```
 
-Den Ein-Handy-Modus brauchst du nur `npm run dev`. Für den Online-Modus muss zusätzlich `npx partykit dev` laufen.
+Den Ein-Handy-Modus brauchst du nur `npm run dev`. Für den Online-Modus muss zusätzlich `npm run dev:ws` laufen (bei Änderungen am Server neu starten).
 
 ### Online-Modus testen
 
-- **Zweiter Spieler im selben Browser:** Spieler-ID und Name liegen im `localStorage`, ein zweites Tab im selben Browser wäre also dieselbe Person. Nimm ein Inkognito-Fenster, einen anderen Browser oder ein anderes Gerät.
-- **Handy im WLAN:** `NEXT_PUBLIC_PARTYKIT_HOST` auf `<IP-deines-Rechners>:1999` setzen, die Seite über `http://<IP>:3000` öffnen. Der Dev-Server erlaubt private Netzbereiche (siehe `allowedDevOrigins` in `next.config.ts`).
+- **Zweiter Spieler im selben Browser:** Spieler-ID und Name liegen im `localStorage`, ein zweites Tab im selben Browser wäre also dieselbe Person. Nimm ein Inkognito-Fenster, einen anderen Browser oder ein anderes Gerät (oder eine andere Adresse: `127.0.0.1` statt `localhost`).
+- **Handy im WLAN:** In `.env.local` `NEXT_PUBLIC_WS_HOST=<IP-deines-Rechners>:3101` setzen, die Seite über `http://<IP>:3000` öffnen. Der Dev-Server erlaubt private Netzbereiche (siehe `allowedDevOrigins` in `next.config.ts`).
 
-### Umgebungsvariable
+### Umgebungsvariablen
 
 | Variable | Bedeutung | Standard |
 | --- | --- | --- |
-| `NEXT_PUBLIC_PARTYKIT_HOST` | Host des PartyKit-Servers (ohne `https://`) | `127.0.0.1:1999` |
+| `NEXT_PUBLIC_WS_HOST` | Host des Raumservers (nur lokal); leer = gleiche Adresse wie die Seite | leer |
+| `NEXT_PUBLIC_WS_PREFIX` | Pfadanfang des Raumservers hinter nginx | `ws` |
+| `NEXT_PUBLIC_BASE_PATH` | Unterpfad der Seite (live `/partygame`) | leer |
+| `STATIC_EXPORT` | `1` = statischer Export (`npm run build:static`) | – |
 
 ## Aufbau
 
@@ -44,29 +47,22 @@ src/content/            Kategorien, Fragenpaare, Wörter (gemeinsam für Imposte
 src/components/         UI (games.tsx ordnet jedem Spiel Optionen und Online-Ansicht zu)
 src/lib/                Protokoll, useRoom, Kippsteuerung (tilt.ts, useTilt.ts)
 src/app/                Seiten (Startseite, /<spiel>/local, /online, /online/<code>)
-party/room.ts           PartyKit-Raumserver (GameRoom); Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
+server/room.ts          GameRoom: Raumlogik ohne Netzwerk; Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
+server/ws.ts            kleiner Node-WebSocket-Server (ein GameRoom pro Raumcode, Timer für die Zeit)
+deploy/                 Dateien für den Server (nginx, systemd, Setup- und Deploy-Skripte)
 tests/                  Vitest
 ```
 
-Neues Spiel: Modul unter `src/games/<spiel>/` anlegen, im Register eintragen, in `src/components/games.tsx` Optionen und Online-Ansicht ergänzen und eine Seite `/<spiel>/local` bauen. Zeit läuft immer auf dem Server (Frist im Zustand, PartyKit-Alarm löst `timeUp` aus); Clients zeigen nur den Countdown.
+Neues Spiel: Modul unter `src/games/<spiel>/` anlegen, im Register eintragen, in `src/components/games.tsx` Optionen und Online-Ansicht ergänzen und eine Seite `/<spiel>/local` bauen. Zeit läuft immer auf dem Server (Frist im Zustand, Server-Timer löst `timeUp` aus); Clients zeigen nur den Countdown.
 
-## Veröffentlichung
+## Veröffentlichung (henrun.de/partygame)
 
-Noch nicht veröffentlicht. Es braucht zwei Konten (beide kostenlos nutzbar) und zwei Schritte, in dieser Reihenfolge:
+Live läuft die Seite als **statischer Export** (nginx liefert die Dateien aus) plus ein kleiner **Node-Raumserver** für den Online-Modus (systemd-Dienst, Port 3101, nginx leitet `/partygame/ws/` per WebSocket dorthin). Der Server ist klein, deshalb wird lokal gebaut und nur das Ergebnis hochgeladen.
 
-1. **Raumserver (PartyKit):**
-   ```
-   npx partykit login
-   npx partykit deploy
-   ```
-   Die Ausgabe nennt die Adresse, z. B. `partygames.<dein-name>.partykit.dev`. Das ist der Wert für `NEXT_PUBLIC_PARTYKIT_HOST` (ohne `https://`).
-2. **Web-App (Vercel):**
-   ```
-   npx vercel login
-   npx vercel link
-   npx vercel env add NEXT_PUBLIC_PARTYKIT_HOST production   # Adresse aus Schritt 1 eintragen
-   npx vercel deploy --prod
-   ```
-   Alternativ das GitHub-Repo `HenRun189/PartyGames` im Vercel-Dashboard importieren und dort die Variable setzen. `NEXT_PUBLIC_*` wird beim Build eingebettet, nach dem Ändern also neu deployen.
+Einmalig auf dem Server (als root): `deploy/server-setup.sh` (Benutzer, Schlüssel, sudo-Regeln), dann `deploy/` nach `/opt/partygames/deploy/` kopieren und `deploy/server-install.sh` ausführen (Dienst, nginx-Einbindung). Danach jedes Update mit:
 
-Danach auf zwei Geräten einen Raum erstellen und beitreten, um den Online-Modus zu prüfen.
+```
+.\deploy\deploy.ps1
+```
+
+Das baut (`npm run build:static`, `npm run build:ws`), lädt hoch, schaltet um und startet den Raumserver neu. Passwörter oder Schlüssel gehören nie ins Repo.

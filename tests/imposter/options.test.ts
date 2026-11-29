@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GameRoom } from "../../party/room";
+import { GameRoom } from "../../server/room";
 import { createGame, reduce } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
 import { parseClientMessage, type ClientMessage, type ServerMessage } from "@/lib/protocol";

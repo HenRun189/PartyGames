@@ -7,22 +7,28 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:ws": "esbuild server/ws.ts --bundle --platform=node --format=cjs --target=node22 --minify --outfile=dist/ws.cjs",
+    "dev:ws": "npm run build:ws && node dist/ws.cjs",
+    "build:static": "cross-env STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/partygame NEXT_PUBLIC_WS_HOST= NEXT_PUBLIC_WS_PREFIX=partygame/ws next build"
   },
   "dependencies": {
     "next": "16.4.6",
     "partysocket": "^1.3.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
+    "cross-env": "^10.1.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "partykit": "^0.0.115",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GameRoom } from "../../party/room";
+import { GameRoom } from "../../server/room";
 import { DEFAULT_CATEGORY_IDS, wordsOf } from "@/content/categories";
 import { stirnratenModule } from "@/games/stirnraten/module";
 import type { View } from "@/games/stirnraten/types";
