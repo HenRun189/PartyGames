@@ -1,13 +1,48 @@
 # PartyGames
 
-Kostenlose Party-Games-Webapp im Stil von Splash: Imposter, Stirnraten, Tabu, 4 gewinnt, Ultimate Tic-Tac-Toe, Schiffe versenken, Kniffel, Schach und mehr.
+Kostenlose Party-Games-Webapp im Stil von Splash: Imposter, Stirnraten, Tabu, 4 gewinnt, Ultimate Tic-Tac-Toe, Schiffe versenken, Kniffel, Schach und mehr. Jedes Spiel läuft auf einem Handy (Pass-and-Play) und online per Raumcode.
 
 Plan: [docs/superpowers/specs/2026-11-29-partygames-design.md](docs/superpowers/specs/2026-11-29-partygames-design.md)
 
-## Entwicklung
+**Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online.
+
+## Lokale Entwicklung
+
+Voraussetzung: Node.js 20+.
 
 ```
 npm install
-npm run dev   # http://localhost:3000
-npm test
+cp .env.example .env.local   # optional, Standard ist der lokale PartyKit-Server
+npm run dev                  # Web-App auf http://localhost:3000
+npx partykit dev             # Online-Raumserver auf 127.0.0.1:1999 (zweites Terminal)
+npm test                     # Vitest
+npm run build                # Produktions-Build
 ```
+
+Den Ein-Handy-Modus brauchst du nur `npm run dev`. Für den Online-Modus muss zusätzlich `npx partykit dev` laufen.
+
+### Online-Modus testen
+
+- **Zweiter Spieler im selben Browser:** Spieler-ID und Name liegen im `localStorage`, ein zweites Tab im selben Browser wäre also dieselbe Person. Nimm ein Inkognito-Fenster, einen anderen Browser oder ein anderes Gerät.
+- **Handy im WLAN:** `NEXT_PUBLIC_PARTYKIT_HOST` auf `<IP-deines-Rechners>:1999` setzen, die Seite über `http://<IP>:3000` öffnen. Der Dev-Server erlaubt private Netzbereiche (siehe `allowedDevOrigins` in `next.config.ts`).
+
+### Umgebungsvariable
+
+| Variable | Bedeutung | Standard |
+| --- | --- | --- |
+| `NEXT_PUBLIC_PARTYKIT_HOST` | Host des PartyKit-Servers (ohne `https://`) | `127.0.0.1:1999` |
+
+## Aufbau
+
+```
+src/games/imposter/   reine Spiel-Engine (State, reduce, viewFor) – kennt weder UI noch Netzwerk
+src/content/imposter/ Kategorien, Fragenpaare, Wörter
+src/components/       UI (Phasen-Ansichten werden von beiden Modi geteilt)
+src/app/              Seiten (Startseite, /imposter/local, /imposter/online)
+party/imposter.ts     PartyKit-Raumserver; Geheimnisse bleiben dort, jeder bekommt nur seine Sicht
+tests/                Vitest
+```
+
+## Veröffentlichung
+
+Noch nicht veröffentlicht. Vorgesehen: `npx partykit deploy` für den Raumserver und Vercel für die Web-App (mit gesetztem `NEXT_PUBLIC_PARTYKIT_HOST`). Dafür sind eigene Konten nötig.

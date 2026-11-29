@@ -7,7 +7,7 @@ import type { ClientMessage, ServerMessage } from "@/games/imposter/protocol";
 import type { Player } from "@/games/imposter/types";
 import type { PlayerView } from "@/games/imposter/view";
 
-const ID_KEY = "partygames.playerId";
+const ID_KEY_PREFIX = "partygames.playerId.";
 const SECRET_KEY = "partygames.secret";
 export const NAME_KEY = "partygames.name";
 
@@ -31,11 +31,12 @@ function stableValue(key: string): string {
 
 /**
  * Spieler-ID (öffentlich, steht in Lobby und Sichten) und Secret (nur dieser Browser + Server).
- * Beides bleibt pro Browser stabil, damit ein Wiedereinstieg dieselbe Rolle bekommt;
- * übernehmen kann eine ID nur, wer auch das Secret kennt.
+ * Die ID ist pro Raum zufällig, damit niemand eine ID in einem Raum vorab besetzen kann, bevor
+ * die Person dort beitritt. Beides bleibt pro Browser stabil, damit ein Wiedereinstieg dieselbe
+ * Rolle bekommt; übernehmen kann eine ID nur, wer auch das Secret kennt.
  */
-export function getCredentials(): { playerId: string; secret: string } {
-  return { playerId: stableValue(ID_KEY), secret: stableValue(SECRET_KEY) };
+export function getCredentials(code: string): { playerId: string; secret: string } {
+  return { playerId: stableValue(ID_KEY_PREFIX + code), secret: stableValue(SECRET_KEY) };
 }
 
 export type Lobby = { players: Player[]; hostId: string };
@@ -47,7 +48,7 @@ export function useRoom(code: string, name: string | null) {
   const [connected, setConnected] = useState(false);
   const socketRef = useRef<PartySocket | null>(null);
   // Wird nur auf dem Client gemountet (Name kommt aus localStorage), daher ist ein Lazy-Init sicher.
-  const [credentials] = useState(getCredentials);
+  const [credentials] = useState(() => getCredentials(code));
 
   useEffect(() => {
     if (!name) return;
