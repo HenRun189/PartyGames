@@ -3,7 +3,7 @@
 import { categories } from "@/content/categories";
 import type { Mode } from "@/games/imposter/setup";
 import type { VotingMode } from "@/games/imposter/types";
-import { inputClass } from "@/components/ui";
+import { Segmented, inputClass } from "@/components/ui";
 
 export const DEFAULT_CATEGORY = "alltag";
 
@@ -21,41 +21,6 @@ export const DEFAULT_SETTINGS: Settings = {
   votingMode: "app",
   hint: false,
 };
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange(v: T): void;
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-col gap-1">
-      <p className="text-sm text-neutral-500">{label}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={value === o.value}
-            onClick={() => onChange(o.value)}
-            className={`min-h-12 rounded-xl px-3 py-2 font-semibold ${
-              value === o.value
-                ? "bg-violet-600 text-white"
-                : "bg-neutral-200 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
-            }`}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /** Einstellungen für eine Runde Imposter: Inhalt, Abstimmung, Tipp. */
 export function CategoryPicker({ settings, onChange }: { settings: Settings; onChange(s: Settings): void }) {

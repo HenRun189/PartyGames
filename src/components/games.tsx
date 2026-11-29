@@ -3,7 +3,10 @@
 import type { ComponentType } from "react";
 import { CategoryPicker, type Settings } from "@/components/imposter/CategoryPicker";
 import { ImposterOnlineView } from "@/components/imposter/OnlineView";
+import { StirnratenOnlineView } from "@/components/stirnraten/OnlineView";
+import { StirnratenOptions } from "@/components/stirnraten/Options";
 import { getCategory } from "@/content/categories";
+import type { Options as StirnratenOpts } from "@/games/stirnraten/types";
 import type { Player } from "@/games/types";
 import type { RoomView } from "@/lib/useRoom";
 
@@ -35,6 +38,10 @@ function ImposterOptions({ options, onChange }: OptionsProps) {
   return <CategoryPicker settings={options as Settings} onChange={onChange} />;
 }
 
+function StirnratenOptionsAdapter({ options, onChange }: OptionsProps) {
+  return <StirnratenOptions options={options as StirnratenOpts} onChange={onChange} />;
+}
+
 export const gameUi: Record<string, GameUi> = {
   imposter: {
     Options: ImposterOptions,
@@ -46,5 +53,14 @@ export const gameUi: Record<string, GameUi> = {
       }`;
     },
     OnlineView: ImposterOnlineView,
+  },
+  stirnraten: {
+    Options: StirnratenOptionsAdapter,
+    summary(options) {
+      const o = options as StirnratenOpts;
+      const cat = getCategory(o.categoryId)?.name ?? o.categoryId;
+      return `${cat} · ${o.seconds} s pro Zug · ${o.rounds} ${o.rounds === 1 ? "Durchgang" : "Durchgänge"}`;
+    },
+    OnlineView: StirnratenOnlineView,
   },
 };
