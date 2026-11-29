@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { CategoryPicker, DEFAULT_CATEGORY } from "@/components/imposter/CategoryPicker";
+import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/imposter/CategoryPicker";
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
 import { MIN_PLAYERS } from "@/games/imposter/engine";
-import type { Mode } from "@/games/imposter/setup";
 import { normalizeRoomCode } from "@/lib/roomCode";
 import { useStored, writeStored } from "@/lib/storage";
 import { NAME_KEY, useRoom } from "@/lib/useRoom";
@@ -73,10 +72,7 @@ function Room({ code }: { code: string }) {
 
 function Connected({ code, name, onRename }: { code: string; name: string; onRename(): void }) {
   const { lobby, view, me, send, error, connected } = useRoom(code, name);
-  const [pick, setPick] = useState<{ categoryId: string; mode: Mode }>({
-    categoryId: DEFAULT_CATEGORY,
-    mode: "question",
-  });
+  const [pick, setPick] = useState<Settings>(DEFAULT_SETTINGS);
   const [copied, setCopied] = useState(false);
 
   const header = (
@@ -108,6 +104,8 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
           me={me}
           onAnswer={(text) => send({ type: "answer", text })}
           onVote={(targetId) => send({ type: "vote", targetId })}
+          onAccuse={(targetId) => send({ type: "accuse", targetId })}
+          canAccuse={lobby?.hostId === me.id}
           onStartVoting={() => send({ type: "startVoting" })}
           onRestart={() => send({ type: "restart" })}
         />
@@ -163,7 +161,7 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
         {isHost ? (
           <>
             <Card>
-              <CategoryPicker categoryId={pick.categoryId} mode={pick.mode} onChange={setPick} />
+              <CategoryPicker settings={pick} onChange={setPick} />
             </Card>
             <Button disabled={!enough} onClick={() => send({ type: "start", ...pick })}>
               {enough ? "Spiel starten" : `Noch ${MIN_PLAYERS - lobby.players.length} Spieler nötig`}

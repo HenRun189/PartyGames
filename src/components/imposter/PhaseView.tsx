@@ -10,11 +10,24 @@ type Props = {
   me: Player;
   onAnswer(text: string): void;
   onVote(targetId: string): void;
+  /** Abstimmung "in echt": der Verdächtige, auf den die Gruppe zeigt. */
+  onAccuse?(targetId: string): void;
+  /** In echt dürfen nicht alle antippen (online nur der Host). Standard: ja. */
+  canAccuse?: boolean;
   onStartVoting(): void;
   onRestart?(): void;
 };
 
-export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart }: Props) {
+export function PhaseView({
+  view,
+  me,
+  onAnswer,
+  onVote,
+  onAccuse,
+  canAccuse = true,
+  onStartVoting,
+  onRestart,
+}: Props) {
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? "?";
   const [text, setText] = useState("");
 
@@ -39,6 +52,11 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
             <p className="mt-1 text-2xl font-bold text-red-600">Du bist der Imposter!</p>
           ) : (
             <p className="mt-1 break-words text-2xl font-bold">{view.myQuestion}</p>
+          )}
+          {imposterInWordMode && view.myHint && (
+            <p className="mt-2">
+              Tipp: Das Wort gehört zur Kategorie <b className="break-words">{view.myHint}</b>.
+            </p>
           )}
           {word && (
             <p className="mt-2 text-sm text-neutral-500">
@@ -88,6 +106,28 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
           Diskutiert: Wer hat eine andere Frage bekommen?
         </p>
         <Button onClick={onStartVoting}>Abstimmen</Button>
+      </div>
+    );
+  }
+
+  if (view.phase === "voting" && view.votingMode === "real") {
+    if (!canAccuse || !onAccuse) {
+      return (
+        <Card className="text-center">
+          <p className="text-lg font-semibold">Zeigt gleichzeitig auf euren Verdächtigen!</p>
+          <p className="mt-2 text-neutral-500">Der Host tippt danach den Namen an.</p>
+        </Card>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">Zeigt gleichzeitig auf den Verdächtigen!</h2>
+        <p className="text-neutral-500">Tippt dann den Namen an, auf den die Mehrheit zeigt.</p>
+        {view.players.map((p) => (
+          <Button key={p.id} variant="secondary" onClick={() => onAccuse(p.id)}>
+            <span className="break-all">{p.name}</span>
+          </Button>
+        ))}
       </div>
     );
   }
@@ -145,6 +185,13 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
           </>
         )}
       </Card>
+      {view.votingMode === "real" ? (
+        <Card>
+          <p>
+            Ihr habt <b className="break-all">{r.accusedId ? name(r.accusedId) : "?"}</b> verdächtigt.
+          </p>
+        </Card>
+      ) : (
       <Card>
         <p className="mb-2 text-sm text-neutral-500">Stimmen</p>
         {view.players.map((p) => (
@@ -157,6 +204,7 @@ export function PhaseView({ view, me, onAnswer, onVote, onStartVoting, onRestart
           </div>
         ))}
       </Card>
+      )}
       {onRestart && <Button onClick={onRestart}>Nochmal spielen</Button>}
     </div>
   );

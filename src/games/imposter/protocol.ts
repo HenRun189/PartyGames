@@ -1,13 +1,14 @@
 import type { Mode } from "./setup";
-import type { Player } from "./types";
+import type { Player, VotingMode } from "./types";
 import type { PlayerView } from "./view";
 
 export type ClientMessage =
   | { type: "join"; playerId: string; secret: string; name: string }
-  | { type: "start"; categoryId: string; mode?: Mode }
+  | { type: "start"; categoryId: string; mode?: Mode; votingMode?: VotingMode; hint?: boolean }
   | { type: "answer"; text: string }
   | { type: "startVoting" }
   | { type: "vote"; targetId: string }
+  | { type: "accuse"; targetId: string }
   | { type: "restart" };
 
 export type ServerMessage =
@@ -39,13 +40,17 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     case "start":
       if (!str(m.categoryId)) return null;
       if (m.mode !== undefined && m.mode !== "question" && m.mode !== "word") return null;
-      return { type: "start", categoryId: m.categoryId, mode: m.mode };
+      if (m.votingMode !== undefined && m.votingMode !== "app" && m.votingMode !== "real") return null;
+      if (m.hint !== undefined && typeof m.hint !== "boolean") return null;
+      return { type: "start", categoryId: m.categoryId, mode: m.mode, votingMode: m.votingMode, hint: m.hint };
     case "answer":
       return str(m.text) ? { type: "answer", text: m.text } : null;
     case "startVoting":
       return { type: "startVoting" };
     case "vote":
       return str(m.targetId) ? { type: "vote", targetId: m.targetId } : null;
+    case "accuse":
+      return str(m.targetId) ? { type: "accuse", targetId: m.targetId } : null;
     case "restart":
       return { type: "restart" };
     default:

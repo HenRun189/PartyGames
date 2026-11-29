@@ -4,7 +4,7 @@ Kostenlose Party-Games-Webapp im Stil von Splash: Imposter, Stirnraten, Tabu, 4 
 
 Plan: [docs/superpowers/specs/2026-11-29-partygames-design.md](docs/superpowers/specs/2026-11-29-partygames-design.md)
 
-**Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online.
+**Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online. Einstellbar: Abstimmung „In der App“ (jeder heimlich am eigenen Handy) oder „In echt“ (gemeinsam zeigen, einer tippt den Namen; online der Host) sowie ein Tipp für den Imposter im Wort-Modus (Kategorie als Hinweis).
 
 ## Lokale Entwicklung
 

@@ -35,13 +35,16 @@ export class ImposterRoom {
 
     switch (msg.type) {
       case "start":
-        return this.start(conn, member, msg.categoryId, msg.mode ?? "question");
+        return this.start(conn, member, msg);
       case "restart":
         return this.restart(conn, member);
       case "answer":
         return this.act(conn, { type: "answer", playerId: member.id, text: msg.text });
       case "startVoting":
         return this.act(conn, { type: "startVoting" });
+      case "accuse":
+        if (member.id !== this.hostId) return this.error(conn, "Nur der Host tippt den Verdächtigen an.");
+        return this.act(conn, { type: "accuse", targetId: msg.targetId });
       case "vote":
         return this.act(conn, { type: "vote", playerId: member.id, targetId: msg.targetId });
     }
@@ -100,7 +103,9 @@ export class ImposterRoom {
     return this.lobbyOut();
   }
 
-  private start(conn: string, member: Member, categoryId: string, mode: "question" | "word"): Outgoing {
+  private start(conn: string, member: Member, opts: Extract<ClientMessage, { type: "start" }>): Outgoing {
+    const mode = opts.mode ?? "question";
+    const categoryId = opts.categoryId;
     if (this.game) return this.error(conn, "Das Spiel läuft schon.");
     if (member.id !== this.hostId) return this.error(conn, "Nur der Host kann starten.");
     if (this.members.length < MIN_PLAYERS) {
@@ -110,7 +115,11 @@ export class ImposterRoom {
     if (!category) return this.error(conn, "Unbekannte Kategorie.");
     const players: Player[] = this.members.map((m) => ({ id: m.id, name: m.name }));
     try {
-      this.game = createGame(players, pickPair(category, mode, this.rng), this.rng);
+      this.game = createGame(players, pickPair(category, mode, this.rng), this.rng, {
+        votingMode: opts.votingMode ?? "app",
+        // Tipp nur im Wort-Modus; bei Fragen wüsste sonst jeder, wer anders gefragt wurde.
+        hint: mode === "word" && opts.hint ? category.name : "",
+      });
     } catch (e) {
       return this.error(conn, e instanceof Error ? e.message : "Start nicht möglich.");
     }

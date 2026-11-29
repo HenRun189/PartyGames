@@ -1,5 +1,7 @@
 import type { QuestionPair } from "../../content/imposter/categories";
-import type { Action, GameState, Player } from "./types";
+import type { Action, GameState, Player, VotingMode } from "./types";
+
+export type GameOptions = { votingMode?: VotingMode; hint?: string };
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 10;
@@ -15,6 +17,7 @@ export function createGame(
   players: Player[],
   pair: QuestionPair,
   rng: () => number,
+  options: GameOptions = {},
 ): GameState {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
     throw new Error(`Imposter braucht ${MIN_PLAYERS}–${MAX_PLAYERS} Spieler.`);
@@ -35,6 +38,9 @@ export function createGame(
     answers: {},
     votes: {},
     winner: null,
+    votingMode: options.votingMode ?? "app",
+    hint: options.hint ?? "",
+    accusedId: null,
   };
 }
 
@@ -70,13 +76,23 @@ export function reduce(state: GameState, action: Action): GameState {
     case "startVoting":
       return state.phase === "reveal" ? { ...state, phase: "voting" } : state;
     case "vote": {
-      if (state.phase !== "voting") return state;
+      if (state.phase !== "voting" || state.votingMode !== "app") return state;
       if (!isPlayer(state, action.playerId) || !isPlayer(state, action.targetId)) return state;
       if (action.playerId === action.targetId) return state;
       if (Object.hasOwn(state.votes, action.playerId)) return state;
       const votes = { ...state.votes, [action.playerId]: action.targetId };
       if (!state.players.every((p) => Object.hasOwn(votes, p.id))) return { ...state, votes };
       return { ...state, votes, phase: "result", winner: decideWinner(state, votes) };
+    }
+    case "accuse": {
+      if (state.phase !== "voting" || state.votingMode !== "real") return state;
+      if (!isPlayer(state, action.targetId)) return state;
+      return {
+        ...state,
+        phase: "result",
+        accusedId: action.targetId,
+        winner: action.targetId === state.imposterId ? "group" : "imposter",
+      };
     }
   }
 }

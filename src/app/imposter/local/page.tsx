@@ -2,24 +2,23 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CategoryPicker, DEFAULT_CATEGORY } from "@/components/imposter/CategoryPicker";
+import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/imposter/CategoryPicker";
 import { PassScreen } from "@/components/imposter/PassScreen";
 import { PhaseView } from "@/components/imposter/PhaseView";
 import { Button, Card, Page, inputClass } from "@/components/ui";
 import { getCategory } from "@/content/imposter/categories";
 import { createGame, reduce, MAX_PLAYERS, MIN_PLAYERS } from "@/games/imposter/engine";
 import { nextTurn } from "@/games/imposter/local";
-import { pickPair, type Mode } from "@/games/imposter/setup";
+import { pickPair } from "@/games/imposter/setup";
 import type { Action, GameState } from "@/games/imposter/types";
 import { viewFor } from "@/games/imposter/view";
 
-type Setup = { names: string[]; categoryId: string; mode: Mode };
+type Setup = { names: string[] } & Settings;
 
 export default function LocalImposterPage() {
   const [setup, setSetup] = useState<Setup>({
     names: ["", "", ""],
-    categoryId: DEFAULT_CATEGORY,
-    mode: "question",
+    ...DEFAULT_SETTINGS,
   });
   const [game, setGame] = useState<GameState | null>(null);
   const [turn, setTurn] = useState<number | null>(null); // Index des Spielers, der gerade dran ist
@@ -31,7 +30,10 @@ export default function LocalImposterPage() {
     if (!category) return;
     try {
       const players = setup.names.map((name, i) => ({ id: `p${i}`, name }));
-      const g = createGame(players, pickPair(category, setup.mode, Math.random), Math.random);
+      const g = createGame(players, pickPair(category, setup.mode, Math.random), Math.random, {
+        votingMode: setup.votingMode,
+        hint: setup.mode === "word" && setup.hint ? category.name : "",
+      });
       setGame(g);
       setTurn(nextTurn(g, -1));
       setReady(false);
@@ -88,11 +90,7 @@ export default function LocalImposterPage() {
           )}
         </Card>
         <Card>
-          <CategoryPicker
-            categoryId={setup.categoryId}
-            mode={setup.mode}
-            onChange={(c) => setSetup({ ...setup, ...c })}
-          />
+          <CategoryPicker settings={setup} onChange={(s) => setSetup({ ...setup, ...s })} />
         </Card>
         {error && <p className="text-red-600">{error}</p>}
         <Button onClick={start}>Spiel starten</Button>
@@ -116,6 +114,11 @@ export default function LocalImposterPage() {
           me={game.players[0]}
           onAnswer={() => {}}
           onVote={() => {}}
+          onAccuse={(targetId) => {
+            const next = reduce(game, { type: "accuse", targetId });
+            setGame(next);
+            setTurn(nextTurn(next, -1));
+          }}
           onStartVoting={() => {
             const next = reduce(game, { type: "startVoting" });
             setGame(next);

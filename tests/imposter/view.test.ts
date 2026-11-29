@@ -58,6 +58,7 @@ describe("viewFor", () => {
       winner: "group",
       imposterId: "p0",
       votes: s.votes,
+      accusedId: null,
       pair,
     });
   });
