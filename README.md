@@ -15,7 +15,8 @@ Voraussetzung: Node.js 22+.
 ```
 npm install
 cp .env.example .env.local   # zeigt auf den lokalen Raumserver (127.0.0.1:3101)
-npm run dev                  # Web-App auf http://localhost:3000
+npm run dev:all              # beides auf einmal: Web-App (http://localhost:3000) und Raumserver (Port 3101)
+npm run dev                  # nur die Web-App auf http://localhost:3000
 npm run dev:ws               # Online-Raumserver auf 127.0.0.1:3101 (zweites Terminal)
 npm test                     # Vitest
 npm run build                # normaler Produktions-Build
