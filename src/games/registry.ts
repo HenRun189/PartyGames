@@ -1,3 +1,4 @@
+import { betbuddyModule } from "./betbuddy/module";
 import { imposterModule } from "./imposter/module";
 import { stirnratenModule } from "./stirnraten/module";
 import type { GameModule } from "./types";
@@ -9,4 +10,5 @@ export type AnyGameModule = GameModule<any, any, any, any>;
 export const games: Record<string, AnyGameModule> = {
   [imposterModule.id]: imposterModule,
   [stirnratenModule.id]: stirnratenModule,
+  [betbuddyModule.id]: betbuddyModule,
 };

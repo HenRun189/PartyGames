@@ -1,11 +1,14 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { BetBuddyOptions } from "@/components/betbuddy/Options";
+import { BetBuddyOnlineView } from "@/components/betbuddy/OnlineView";
 import { CategoryPicker, type Settings } from "@/components/imposter/CategoryPicker";
 import { ImposterOnlineView } from "@/components/imposter/OnlineView";
 import { StirnratenOnlineView } from "@/components/stirnraten/OnlineView";
 import { StirnratenOptions } from "@/components/stirnraten/Options";
 import { getCategory } from "@/content/categories";
+import type { Options as BetBuddyOpts } from "@/games/betbuddy/types";
 import type { Options as StirnratenOpts } from "@/games/stirnraten/types";
 import type { Player } from "@/games/types";
 import type { RoomView } from "@/lib/useRoom";
@@ -46,7 +49,18 @@ function StirnratenOptionsAdapter({ options, onChange }: OptionsProps) {
   return <StirnratenOptions options={options as StirnratenOpts} onChange={onChange} />;
 }
 
+function BetBuddyOptionsAdapter({ options, onChange }: OptionsProps) {
+  return <BetBuddyOptions options={options as BetBuddyOpts} onChange={onChange} />;
+}
+
 export const gameUi: Record<string, GameUi> = {
+  betbuddy: {
+    Options: BetBuddyOptionsAdapter,
+    summary(options) {
+      return `${(options as BetBuddyOpts).rounds} Fragen · Teams aus je 2 Personen (in Beitrittsreihenfolge)`;
+    },
+    OnlineView: BetBuddyOnlineView,
+  },
   imposter: {
     Options: ImposterOptions,
     summary(options) {
