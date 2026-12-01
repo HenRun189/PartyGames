@@ -1,6 +1,8 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { MindMatchOnlineView } from "@/components/mindmatch/OnlineView";
+import { MindMatchOptions } from "@/components/mindmatch/Options";
 import { BetBuddyOptions } from "@/components/betbuddy/Options";
 import { BetBuddyOnlineView } from "@/components/betbuddy/OnlineView";
 import { CategoryPicker, type Settings } from "@/components/imposter/CategoryPicker";
@@ -8,6 +10,7 @@ import { ImposterOnlineView } from "@/components/imposter/OnlineView";
 import { StirnratenOnlineView } from "@/components/stirnraten/OnlineView";
 import { StirnratenOptions } from "@/components/stirnraten/Options";
 import { getCategory } from "@/content/categories";
+import type { Options as MindMatchOpts } from "@/games/mindmatch/types";
 import type { Options as BetBuddyOpts } from "@/games/betbuddy/types";
 import type { Options as StirnratenOpts } from "@/games/stirnraten/types";
 import type { Player } from "@/games/types";
@@ -53,7 +56,18 @@ function BetBuddyOptionsAdapter({ options, onChange }: OptionsProps) {
   return <BetBuddyOptions options={options as BetBuddyOpts} onChange={onChange} />;
 }
 
+function MindMatchOptionsAdapter({ options, onChange }: OptionsProps) {
+  return <MindMatchOptions options={options as MindMatchOpts} onChange={onChange} />;
+}
+
 export const gameUi: Record<string, GameUi> = {
+  mindmatch: {
+    Options: MindMatchOptionsAdapter,
+    summary(options) {
+      return `${(options as MindMatchOpts).rounds} Runden · reihum gibt jemand den Hinweis, die anderen raten`;
+    },
+    OnlineView: MindMatchOnlineView,
+  },
   betbuddy: {
     Options: BetBuddyOptionsAdapter,
     summary(options) {
