@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Remaining, ClueList, ResultView, RoleCard, nameOf } from "@/components/imposter/Views";
+import { useNow } from "@/components/stirnraten/Countdown";
 import { Button, Card, inputClass } from "@/components/ui";
 import type { Player } from "@/games/imposter/types";
 import type { PlayerView } from "@/games/imposter/view";
@@ -8,28 +10,19 @@ import type { PlayerView } from "@/games/imposter/view";
 type Props = {
   view: PlayerView;
   me: Player;
-  onAnswer(text: string): void;
-  onVote(targetId: string): void;
-  /** Abstimmung "in echt": der Verdächtige, auf den die Gruppe zeigt. */
-  onAccuse?(targetId: string): void;
-  /** In echt dürfen nicht alle antippen (online nur der Host). Standard: ja. */
-  canAccuse?: boolean;
-  onStartVoting(): void;
-  onRestart?(): void;
+  isHost: boolean;
+  /** Serveruhr minus lokale Uhr (ms), für die Countdowns. */
+  clockOffset: number;
+  send(action: unknown): void;
+  onRestart(): void;
 };
 
-export function PhaseView({
-  view,
-  me,
-  onAnswer,
-  onVote,
-  onAccuse,
-  canAccuse = true,
-  onStartVoting,
-  onRestart,
-}: Props) {
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? "?";
+/** Imposter online: jeder am eigenen Handy, Abstimmung immer geheim in der App. */
+export function PhaseView({ view, me, isHost, clockOffset, send, onRestart }: Props) {
   const [text, setText] = useState("");
+  const timed = view.deadline !== null && view.phase !== "voting" && view.phase !== "result";
+  const now = useNow(clockOffset, timed);
+  const clock = timed && view.deadline !== null ? <Remaining deadline={view.deadline} now={now} /> : null;
 
   if (view.phase === "answering") {
     if (view.answeredIds.includes(me.id)) {
@@ -42,35 +35,15 @@ export function PhaseView({
         </Card>
       );
     }
-    const word = view.mode === "word";
-    const imposterInWordMode = word && view.myQuestion === "";
     return (
       <div className="flex flex-col gap-4">
-        <Card>
-          <p className="text-sm text-neutral-500">{word ? "Dein Wort" : "Deine Frage"}</p>
-          {imposterInWordMode ? (
-            <p className="mt-1 text-2xl font-bold text-red-600">Du bist der Imposter!</p>
-          ) : (
-            <p className="mt-1 break-words text-2xl font-bold">{view.myQuestion}</p>
-          )}
-          {imposterInWordMode && view.myHint && (
-            <p className="mt-2">
-              Tipp: Das Wort gehört zur Kategorie <b className="break-words">{view.myHint}</b>.
-            </p>
-          )}
-          {word && (
-            <p className="mt-2 text-sm text-neutral-500">
-              Schreibe ein Hinweiswort, das zum Wort passt
-              {imposterInWordMode ? " – rate, worum es geht, ohne aufzufallen" : ""}.
-            </p>
-          )}
-        </Card>
+        <RoleCard view={view} />
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (text.trim() === "") return;
-            onAnswer(text);
+            send({ type: "answer", text });
             setText("");
           }}
         >
@@ -79,7 +52,7 @@ export function PhaseView({
             value={text}
             maxLength={200}
             onChange={(e) => setText(e.target.value)}
-            placeholder={word ? "Hinweiswort" : "Deine Antwort"}
+            placeholder="Deine Antwort"
             autoFocus
           />
           <Button type="submit" disabled={text.trim() === ""}>
@@ -93,41 +66,126 @@ export function PhaseView({
   if (view.phase === "reveal") {
     return (
       <div className="flex flex-col gap-4">
+        {clock}
+        <Card>
+          <p className="text-sm text-neutral-500">Die Frage war:</p>
+          <p className="mt-1 break-words text-xl font-bold">{view.groupQuestion}</p>
+        </Card>
         <h2 className="text-xl font-bold">Alle Antworten</h2>
         <Card className="flex flex-col divide-y divide-neutral-200 dark:divide-neutral-800">
           {view.players.map((p) => (
             <div key={p.id} className="flex justify-between gap-4 py-2">
               <span className="break-all font-semibold">{p.name}</span>
-              <span className="break-words text-right">{view.answers && Object.hasOwn(view.answers, p.id) ? view.answers[p.id] : ""}</span>
+              <span className="break-words text-right">
+                {view.answers && Object.hasOwn(view.answers, p.id) ? view.answers[p.id] : ""}
+              </span>
             </div>
           ))}
         </Card>
-        <p className="text-center text-neutral-500">
-          Diskutiert: Wer hat eine andere Frage bekommen?
-        </p>
-        <Button onClick={onStartVoting}>Abstimmen</Button>
+        <p className="text-center text-neutral-500">Diskutiert: Wer hat eine andere Frage bekommen?</p>
+        <Button onClick={() => send({ type: "startVoting" })}>Abstimmen</Button>
       </div>
     );
   }
 
-  if (view.phase === "voting" && view.votingMode === "real") {
-    if (!canAccuse || !onAccuse) {
-      return (
-        <Card className="text-center">
-          <p className="text-lg font-semibold">Zeigt gleichzeitig auf euren Verdächtigen!</p>
-          <p className="mt-2 text-neutral-500">Der Host tippt danach den Namen an.</p>
-        </Card>
-      );
-    }
+  if (view.phase === "clues") {
+    const mine = view.currentId === me.id;
+    const taken = view.clues.some((c) => c.text !== "" && c.text.toLowerCase() === text.trim().toLowerCase());
     return (
-      <div className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold">Zeigt gleichzeitig auf den Verdächtigen!</h2>
-        <p className="text-neutral-500">Tippt dann den Namen an, auf den die Mehrheit zeigt.</p>
-        {view.players.map((p) => (
-          <Button key={p.id} variant="secondary" onClick={() => onAccuse(p.id)}>
-            <span className="break-all">{p.name}</span>
+      <div className="flex flex-col gap-4">
+        {clock}
+        <RoleCard view={view} />
+        <Card className="text-center">
+          <p className="text-sm text-neutral-500">
+            Runde {view.round}
+            {view.round >= view.maxRounds ? " (letzte Runde)" : ""}
+          </p>
+          <p className="mt-1 text-xl font-bold break-words">
+            {mine ? "Du bist dran!" : `${view.currentId ? nameOf(view, view.currentId) : "?"} ist dran`}
+          </p>
+        </Card>
+        {mine && (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim() === "" || taken) return;
+              send({ type: "clue", text });
+              setText("");
+            }}
+          >
+            <input
+              className={inputClass}
+              value={text}
+              maxLength={40}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Dein Hinweiswort"
+              autoFocus
+            />
+            {taken && <p className="text-sm text-amber-600">Dieses Wort wurde schon genannt.</p>}
+            <Button type="submit" disabled={text.trim() === "" || taken}>
+              Hinweis abschicken
+            </Button>
+            <p className="text-center text-sm text-neutral-500">
+              Ein Wort, das zum Wort passt
+              {view.myQuestion === "" ? " – rate, worum es geht, ohne aufzufallen" : ""}.
+            </p>
+          </form>
+        )}
+        <ClueList view={view} />
+        {isHost && view.currentId && (
+          <Button variant="secondary" onClick={() => send({ type: "skipTurn" })}>
+            {view.currentId === me.id ? "Meinen Zug überspringen" : `${nameOf(view, view.currentId)} überspringen`} (Host)
           </Button>
-        ))}
+        )}
+      </div>
+    );
+  }
+
+  if (view.phase === "talk") {
+    return (
+      <div className="flex flex-col gap-4">
+        {clock}
+        <h2 className="text-xl font-bold">Runde {view.round}: Diskutiert!</h2>
+        <ClueList view={view} />
+        <Button variant="secondary" onClick={() => send({ type: "endTalk" })}>
+          Weiter zur Entscheidung
+        </Button>
+      </div>
+    );
+  }
+
+  if (view.phase === "decide") {
+    const done = view.decidedIds.includes(me.id);
+    return (
+      <div className="flex flex-col gap-4">
+        {clock}
+        <ClueList view={view} />
+        <Card className="text-center">
+          <p className="text-xl font-bold">
+            Noch eine Runde?
+          </p>
+          <p className="mt-1 text-sm text-neutral-500">
+            Die Mehrheit entscheidet; bei Gleichstand wird abgestimmt.
+          </p>
+        </Card>
+        {done ? (
+          <Card className="text-center">
+            <p className="text-lg font-semibold">Entscheidung abgegeben ✓</p>
+            <p className="mt-2 text-neutral-500">
+              {view.decidedIds.length} von {view.players.length} haben gewählt.
+            </p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <Button className="min-h-16" onClick={() => send({ type: "decide", choice: "more" })}>
+              Noch eine Runde
+            </Button>
+            <Button variant="secondary" className="min-h-16" onClick={() => send({ type: "decide", choice: "vote" })}>
+              Jetzt abstimmen
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -146,10 +204,11 @@ export function PhaseView({
     return (
       <div className="flex flex-col gap-3">
         <h2 className="text-xl font-bold">Wer ist der Imposter?</h2>
+        {view.mode === "word" && <ClueList view={view} />}
         {view.players
           .filter((p) => p.id !== me.id)
           .map((p) => (
-            <Button key={p.id} variant="secondary" onClick={() => onVote(p.id)}>
+            <Button key={p.id} variant="secondary" onClick={() => send({ type: "vote", targetId: p.id })}>
               <span className="break-all">{p.name}</span>
             </Button>
           ))}
@@ -157,55 +216,10 @@ export function PhaseView({
     );
   }
 
-  const r = view.result;
-  if (!r) return null;
-  const counts = new Map<string, number>();
-  for (const t of Object.values(r.votes)) counts.set(t, (counts.get(t) ?? 0) + 1);
   return (
     <div className="flex flex-col gap-4">
-      <Card className="text-center">
-        <p className="text-2xl font-bold">
-          {r.winner === "group" ? "Die Gruppe gewinnt! 🎉" : "Der Imposter gewinnt! 😈"}
-        </p>
-        <p className="mt-2">
-          Der Imposter war <span className="break-all font-bold">{name(r.imposterId)}</span>.
-        </p>
-      </Card>
-      <Card>
-        {r.pair.imposter === "" ? (
-          <p>
-            Das Wort war: <b className="break-words">{r.pair.main}</b>
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-neutral-500">Frage der Gruppe</p>
-            <p className="break-words font-semibold">{r.pair.main}</p>
-            <p className="mt-3 text-sm text-neutral-500">Frage des Imposters</p>
-            <p className="break-words font-semibold">{r.pair.imposter}</p>
-          </>
-        )}
-      </Card>
-      {view.votingMode === "real" ? (
-        <Card>
-          <p>
-            Ihr habt <b className="break-all">{r.accusedId ? name(r.accusedId) : "?"}</b> verdächtigt.
-          </p>
-        </Card>
-      ) : (
-      <Card>
-        <p className="mb-2 text-sm text-neutral-500">Stimmen</p>
-        {view.players.map((p) => (
-          <div key={p.id} className="flex justify-between gap-4 py-1">
-            <span className="break-all">{p.name}</span>
-            <span>
-              {counts.get(p.id) ?? 0} · wählte{" "}
-              {Object.hasOwn(r.votes, p.id) ? name(r.votes[p.id]) : "–"}
-            </span>
-          </div>
-        ))}
-      </Card>
-      )}
-      {onRestart && <Button onClick={onRestart}>Nochmal spielen</Button>}
+      <ResultView view={view} />
+      <Button onClick={onRestart}>Nochmal spielen</Button>
     </div>
   );
 }

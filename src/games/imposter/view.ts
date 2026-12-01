@@ -1,17 +1,31 @@
 import type { QuestionPair } from "../../content/categories";
-import type { GameState, Phase, Player, VotingMode } from "./types";
+import { MAX_ROUNDS } from "./engine";
+import type { Clue, Flow, GameState, Phase, Player } from "./types";
 
 export type PlayerView = {
   phase: Phase;
+  flow: Flow;
   mode: "question" | "word";
-  votingMode: VotingMode;
   /** Tipp nur für den Imposter (Wort-Modus), sonst leer. */
   myHint: string;
   players: Player[];
   myQuestion: string;
   answeredIds: string[];
   answers: Record<string, string> | null;
+  /** Online, Fragen: die echte Frage der Gruppe, sobald alle Antworten offen liegen. */
+  groupQuestion: string | null;
+  /** Online, Wörter: alle bisherigen Hinweiswörter (öffentlich), in Reihenfolge. */
+  clues: Clue[];
+  /** Reihenfolge der Hinweise; wer dran ist, steht in `currentId`. */
+  order: string[];
+  currentId: string | null;
+  round: number;
+  maxRounds: number;
+  /** Wer sich bei „Noch eine Runde / Jetzt abstimmen“ schon entschieden hat (nicht wie). */
+  decidedIds: string[];
   votedIds: string[];
+  roundTimer: number | null;
+  deadline: number | null;
   result: {
     winner: "group" | "imposter";
     imposterId: string;
@@ -23,21 +37,32 @@ export type PlayerView = {
 
 /**
  * Was ein einzelner Spieler vom Spiel sehen darf. Geheimnisse (Imposter, andere Frage,
- * Stimmen-Ziele) tauchen erst im Ergebnis auf.
+ * Stimmen-Ziele, Entscheidungen) tauchen erst im Ergebnis bzw. gar nicht auf.
  */
 export function viewFor(state: GameState, playerId: string): PlayerView {
   const isImposter = playerId === state.imposterId;
-  const revealed = state.phase === "reveal" || state.phase === "voting" || state.phase === "result";
+  const word = state.pair.imposter === "";
+  const answersOpen = state.phase === "reveal" || state.phase === "voting" || state.phase === "result";
+  const onlineQuestion = state.flow === "online" && !word;
   return {
     phase: state.phase,
-    mode: state.pair.imposter === "" ? "word" : "question",
+    flow: state.flow,
+    mode: word ? "word" : "question",
     players: state.players,
-    votingMode: state.votingMode,
     myHint: isImposter ? state.hint : "",
     myQuestion: isImposter ? state.pair.imposter : state.pair.main,
     answeredIds: state.players.filter((p) => Object.hasOwn(state.answers, p.id)).map((p) => p.id),
-    answers: revealed ? { ...state.answers } : null,
+    answers: answersOpen && onlineQuestion ? { ...state.answers } : null,
+    groupQuestion: answersOpen && onlineQuestion ? state.pair.main : null,
+    clues: state.clues.map((c) => ({ ...c })),
+    order: state.flow === "online" && word ? [...state.order] : [],
+    currentId: state.phase === "clues" ? (state.order[state.turn] ?? null) : null,
+    round: state.round,
+    maxRounds: MAX_ROUNDS,
+    decidedIds: state.players.filter((p) => Object.hasOwn(state.decisions, p.id)).map((p) => p.id),
     votedIds: state.players.filter((p) => Object.hasOwn(state.votes, p.id)).map((p) => p.id),
+    roundTimer: state.roundTimer,
+    deadline: state.deadline,
     result:
       state.phase === "result" && state.winner
         ? {

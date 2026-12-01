@@ -50,6 +50,10 @@ describe("Start", () => {
     expect(playing({ seconds: 30 }).endsAt).toBe(START + 30_000);
   });
 
+  test("eigene Rundenzeit (z. B. 45 s) wird verwendet", () => {
+    expect(playing({ seconds: 45 }).endsAt).toBe(START + 45_000);
+  });
+
   test("ready nur vom Ratenden", () => {
     const s = fresh();
     expect(reduce(s, { type: "ready" }, "p1", T0)).toBe(s);

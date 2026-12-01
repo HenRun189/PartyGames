@@ -52,9 +52,8 @@ export const gameUi: Record<string, GameUi> = {
     summary(options) {
       const o = options as Settings;
       const cat = catNames(o.categoryIds);
-      return `${o.mode === "word" ? "Wörter" : "Fragen"} · ${cat} · Abstimmung ${
-        o.votingMode === "app" ? "in der App" : "in echt"
-      }`;
+      const timer = o.roundTimer === null ? "kein Timer" : `Timer ${o.roundTimer} s`;
+      return `${o.mode === "word" ? "Wörter" : "Fragen"} · ${cat} · ${timer}`;
     },
     OnlineView: ImposterOnlineView,
   },

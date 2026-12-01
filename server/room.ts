@@ -1,4 +1,5 @@
 import { sanitizeName } from "../src/games/imposter/engine";
+import { autoName } from "../src/lib/names";
 import { games, type AnyGameModule } from "../src/games/registry";
 import type { Player } from "../src/games/types";
 import {
@@ -83,7 +84,12 @@ export class GameRoom {
 
   /** Schaltet den Zustand weiter, wenn die Frist erreicht ist (vom Server-Timer aufgerufen). */
   timeUp(): Outgoing {
-    if (!this.running) return [];
+    return this.advanceDue() ? this.viewsOut() : [];
+  }
+
+  /** Wendet alle fälligen Fristen an; `true`, wenn sich der Zustand geändert hat. */
+  private advanceDue(): boolean {
+    if (!this.running) return false;
     const mod = this.module();
     let changed = false;
     // Eine Frist kann die nächste auslösen (Countdown -> Spiel), daher in einer Schleife.
@@ -95,7 +101,7 @@ export class GameRoom {
       this.game = next;
       changed = true;
     }
-    return changed ? this.viewsOut() : [];
+    return changed;
   }
 
   // --- intern ---
@@ -133,8 +139,9 @@ export class GameRoom {
 
     if (this.running) return this.error(conn, "Das Spiel läuft schon.");
     if (this.members.length >= ROOM_MAX_PLAYERS) return this.error(conn, "Der Raum ist voll.");
-    const name = sanitizeName(rawName);
-    if (name === "") return this.error(conn, "Bitte einen Namen eingeben.");
+    // Ohne Namen heißt man „Spieler N“ (kleinste freie Nummer); eingetippte Namen müssen frei sein.
+    const typed = sanitizeName(rawName);
+    const name = typed === "" ? autoName(this.members.map((m) => m.name)) : typed;
     if (this.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
       return this.error(conn, "Dieser Name ist schon vergeben.");
     }
@@ -197,8 +204,11 @@ export class GameRoom {
     if (mod.hostActions?.includes(action.type) && member.id !== this.hostId) {
       return this.error(conn, "Das darf nur der Host.");
     }
+    // Eine schon abgelaufene Frist gilt zuerst (der Server-Timer kann knapp hinterherhinken),
+    // damit eine späte Aktion nie gegen einen veralteten Zustand läuft.
+    const advanced = this.advanceDue();
     const next = mod.reduce(this.game, action, member.id, this.clock());
-    if (next === this.game) return []; // ungültig oder doppelt: still ignorieren
+    if (next === this.game) return advanced ? this.viewsOut() : []; // ungültig oder doppelt: still ignorieren
     this.game = next;
     return this.viewsOut();
   }

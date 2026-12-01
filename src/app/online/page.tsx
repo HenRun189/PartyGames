@@ -17,10 +17,6 @@ export default function OnlineStartPage() {
   const [error, setError] = useState<string | null>(null);
 
   function go(target: string) {
-    if (name.trim() === "") {
-      setError("Bitte gib zuerst deinen Namen ein.");
-      return;
-    }
     writeStored(NAME_KEY, name.trim());
     router.push(`/online/${target}`);
   }
@@ -42,7 +38,7 @@ export default function OnlineStartPage() {
       <h1 className="text-2xl font-bold">Online spielen</h1>
       <Card className="flex flex-col gap-2">
         <label htmlFor="name" className="font-semibold">
-          Dein Name
+          Dein Name (freiwillig)
         </label>
         <input
           id="name"
@@ -50,7 +46,7 @@ export default function OnlineStartPage() {
           value={name}
           maxLength={20}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="z. B. Anna"
+          placeholder="leer = Spieler 1, Spieler 2 …"
         />
       </Card>
       <Button onClick={() => go(generateRoomCode())}>Neuen Raum erstellen</Button>

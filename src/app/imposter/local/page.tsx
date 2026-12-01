@@ -4,58 +4,61 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CategoryPicker, DEFAULT_SETTINGS, type Settings } from "@/components/imposter/CategoryPicker";
 import { PassScreen } from "@/components/imposter/PassScreen";
-import { PhaseView } from "@/components/imposter/PhaseView";
+import { Remaining, ResultView, RoleCard } from "@/components/imposter/Views";
+import { useNow } from "@/components/stirnraten/Countdown";
 import { Button, Card, Page, inputClass } from "@/components/ui";
 import { getCategory, randomCategoryIds } from "@/content/categories";
-import { createGame, reduce, MAX_PLAYERS, MIN_PLAYERS } from "@/games/imposter/engine";
-import { nextTurn } from "@/games/imposter/local";
+import { createGame, reduce, sanitizeName, MAX_PLAYERS, MIN_PLAYERS } from "@/games/imposter/engine";
 import { pickFromCategories } from "@/games/imposter/setup";
 import type { Action, GameState } from "@/games/imposter/types";
 import { viewFor } from "@/games/imposter/view";
+import { fillNames } from "@/lib/names";
 
 type Setup = { names: string[] } & Settings;
 
+/**
+ * Imposter auf einem Handy: Rollen reihum per Weitergeben, danach läuft die Runde ohne App
+ * (alles wird laut besprochen), dann Abstimmung „in echt“ und Ergebnis.
+ */
 export default function LocalImposterPage() {
-  const [setup, setSetup] = useState<Setup>({
-    names: ["", "", ""],
-    ...DEFAULT_SETTINGS,
-  });
+  // Leere Namensfelder bleiben erlaubt: sie werden beim Start zu „Spieler N“.
+  const [setup, setSetup] = useState<Setup>({ names: ["", "", ""], ...DEFAULT_SETTINGS });
   // Zufällige Vorauswahl erst im Browser (Math.random im Render würde die Hydration stören).
   useEffect(() => {
     const id = setTimeout(() => setSetup((s) => ({ ...s, categoryIds: randomCategoryIds(Math.random) })), 0);
     return () => clearTimeout(id);
   }, []);
   const [game, setGame] = useState<GameState | null>(null);
-  const [turn, setTurn] = useState<number | null>(null); // Index des Spielers, der gerade dran ist
-  const [ready, setReady] = useState(false); // Sichtschutz weggetippt?
+  const [dealIndex, setDealIndex] = useState(0); // wer sieht gerade seine Rolle
+  const [seen, setSeen] = useState(false); // Sichtschutz weggetippt?
   const [error, setError] = useState<string | null>(null);
+
+  const timed = game?.phase === "round" && game.deadline !== null;
+  const now = useNow(0, timed);
 
   function start() {
     const cats = setup.categoryIds.flatMap((id) => getCategory(id) ?? []);
     if (cats.length === 0) return;
     try {
-      const players = setup.names.map((name, i) => ({ id: `p${i}`, name }));
+      const names = fillNames(setup.names, sanitizeName);
+      const players = names.map((name, i) => ({ id: `p${i}`, name }));
       const { pair, categoryName } = pickFromCategories(cats, setup.mode, Math.random);
-      const g = createGame(players, pair, Math.random, {
-        votingMode: setup.votingMode,
-        hint: setup.mode === "word" && setup.hint ? categoryName : "",
-      });
-      setGame(g);
-      setTurn(nextTurn(g, -1));
-      setReady(false);
+      setGame(
+        createGame(players, pair, Math.random, {
+          flow: "local",
+          roundTimer: setup.roundTimer,
+          hint: setup.mode === "word" && setup.hint ? categoryName : "",
+        }),
+      );
+      setDealIndex(0);
+      setSeen(false);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unbekannter Fehler");
     }
   }
 
-  function dispatch(action: Action) {
-    if (!game || turn === null) return;
-    const next = reduce(game, action);
-    setGame(next);
-    setTurn(nextTurn(next, turn));
-    setReady(false);
-  }
+  const dispatch = (action: Action) => setGame((g) => (g ? reduce(g, action, Date.now()) : g));
 
   if (!game) {
     const setName = (i: number, v: string) =>
@@ -67,7 +70,10 @@ export default function LocalImposterPage() {
         </Link>
         <h1 className="text-2xl font-bold">Imposter – ein Handy</h1>
         <Card className="flex flex-col gap-2">
-          <p className="font-semibold">Spieler ({MIN_PLAYERS}–{MAX_PLAYERS})</p>
+          <p className="font-semibold">
+            Spieler ({MIN_PLAYERS}–{MAX_PLAYERS})
+          </p>
+          <p className="text-sm text-neutral-500">Namen sind freiwillig – leere Felder heißen „Spieler 1“, „Spieler 2“ …</p>
           {setup.names.map((n, i) => (
             <div key={i} className="flex gap-2">
               <input
@@ -104,56 +110,84 @@ export default function LocalImposterPage() {
     );
   }
 
-  const restart = () => {
-    setGame(null);
-    setTurn(null);
-    setReady(false);
-  };
+  const restart = () => setGame(null);
 
-  // Gemeinsame Phasen (alle schauen aufs selbe Handy): Antworten ansehen, Ergebnis.
-  if (turn === null) {
-    const view = viewFor(game, game.players[0].id);
+  if (game.phase === "dealing") {
+    const me = game.players[dealIndex];
+    if (!seen) {
+      return (
+        <Page>
+          <PassScreen nextName={me.name} onReady={() => setSeen(true)} />
+        </Page>
+      );
+    }
+    const last = dealIndex + 1 >= game.players.length;
     return (
       <Page>
-        <PhaseView
-          view={view}
-          me={game.players[0]}
-          onAnswer={() => {}}
-          onVote={() => {}}
-          onAccuse={(targetId) => {
-            const next = reduce(game, { type: "accuse", targetId });
-            setGame(next);
-            setTurn(nextTurn(next, -1));
+        <p className="text-center text-neutral-500">
+          {me.name}, das siehst nur du ({dealIndex + 1} von {game.players.length})
+        </p>
+        <RoleCard view={viewFor(game, me.id)} />
+        <Button
+          onClick={() => {
+            if (last) dispatch({ type: "startRound" });
+            else {
+              setDealIndex(dealIndex + 1);
+              setSeen(false);
+            }
           }}
-          onStartVoting={() => {
-            const next = reduce(game, { type: "startVoting" });
-            setGame(next);
-            setTurn(nextTurn(next, -1));
-            setReady(false);
-          }}
-          onRestart={restart}
-        />
+        >
+          {last ? "Verstanden – Runde starten" : "Verstanden – weitergeben"}
+        </Button>
       </Page>
     );
   }
 
-  const me = game.players[turn];
-  if (!ready) {
+  if (game.phase === "round") {
+    const over = game.deadline !== null && now !== null && now >= game.deadline;
     return (
       <Page>
-        <PassScreen nextName={me.name} onReady={() => setReady(true)} />
+        <Card className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <h1 className="text-2xl font-bold">Die Runde läuft</h1>
+          <p className="text-neutral-500">
+            Besprecht alles laut: {game.pair.imposter === "" ? "Gebt euch Hinweise" : "Vergleicht eure Antworten"} und
+            findet den Imposter. In der App wird nichts mehr eingetippt.
+          </p>
+          {game.deadline !== null &&
+            (over ? (
+              <p className="text-3xl font-extrabold text-red-600">Zeit um – jetzt abstimmen!</p>
+            ) : (
+              <Remaining deadline={game.deadline} now={now} />
+            ))}
+        </Card>
+        <Button
+          className={over ? "!bg-red-600 animate-pulse hover:!bg-red-500" : ""}
+          onClick={() => dispatch({ type: "startVoting" })}
+        >
+          Abstimmen
+        </Button>
       </Page>
     );
   }
+
+  if (game.phase === "voting") {
+    return (
+      <Page>
+        <h2 className="text-xl font-bold">Zeigt gleichzeitig auf den Verdächtigen!</h2>
+        <p className="text-neutral-500">Tippt dann den Namen an, auf den die Mehrheit zeigt.</p>
+        {game.players.map((p) => (
+          <Button key={p.id} variant="secondary" onClick={() => dispatch({ type: "accuse", targetId: p.id })}>
+            <span className="break-all">{p.name}</span>
+          </Button>
+        ))}
+      </Page>
+    );
+  }
+
   return (
     <Page>
-      <PhaseView
-        view={viewFor(game, me.id)}
-        me={me}
-        onAnswer={(text) => dispatch({ type: "answer", playerId: me.id, text })}
-        onVote={(targetId) => dispatch({ type: "vote", playerId: me.id, targetId })}
-        onStartVoting={() => {}}
-      />
+      <ResultView view={viewFor(game, game.players[0].id)} />
+      <Button onClick={restart}>Nochmal spielen</Button>
     </Page>
   );
 }

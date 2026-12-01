@@ -60,7 +60,11 @@ export type RoomView = {
   clockOffset: number;
 };
 
-export function useRoom(code: string, name: string | null) {
+/**
+ * Verbindet zum Raum. Der Name ist freiwillig (leer = der Server vergibt „Spieler N“) und wird erst
+ * beim Verbinden aus dem Speicher gelesen, damit ein erst nach dem Laden bekannter Name nicht doppelt beitritt.
+ */
+export function useRoom(code: string) {
   const [lobby, setLobby] = useState<Lobby | null>(null);
   const [view, setView] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,14 +74,15 @@ export function useRoom(code: string, name: string | null) {
   const [credentials] = useState(() => getCredentials(code));
 
   useEffect(() => {
-    if (!name) return;
     const socket = new PartySocket({ ...socketTarget(), room: code });
     socketRef.current = socket;
 
     socket.addEventListener("open", () => {
       setConnected(true);
       // Bei jedem (Wieder-)Verbinden erneut beitreten, damit der Server die Sicht zurückschickt.
-      socket.send(JSON.stringify({ type: "join", ...credentials, name } satisfies ClientMessage));
+      socket.send(
+        JSON.stringify({ type: "join", ...credentials, name: readStored(NAME_KEY) ?? "" } satisfies ClientMessage),
+      );
     });
     socket.addEventListener("close", () => setConnected(false));
     socket.addEventListener("message", (event: MessageEvent) => {
@@ -115,7 +120,7 @@ export function useRoom(code: string, name: string | null) {
       socket.close();
       socketRef.current = null;
     };
-  }, [code, name, credentials]);
+  }, [code, credentials]);
 
   const send = useCallback((msg: ClientMessage) => {
     socketRef.current?.send(JSON.stringify(msg));

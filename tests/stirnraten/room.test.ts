@@ -149,8 +149,15 @@ describe("Stirnraten-Modul: Eingaben", () => {
   test("Optionen: Standard, Teilangaben und ungueltige Werte", () => {
     expect(m.parseOptions(undefined)).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 });
     expect(m.parseOptions({ seconds: 90 })).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 90, rounds: 1 });
-    for (const bad of [null, 5, "x", [], { seconds: 45 }, { rounds: 4 }, { categoryIds: ["nix"] }, { seconds: "60" }]) {
+    for (const bad of [null, 5, "x", [], { rounds: 4 }, { categoryIds: ["nix"] }, { seconds: "60" }]) {
       expect(m.parseOptions(bad), JSON.stringify(bad)).toBeNull();
+    }
+  });
+
+  test("Eigene Rundenzeit: ganze Sekunden von 10 bis 300", () => {
+    for (const ok of [10, 45, 77, 300]) expect(m.parseOptions({ seconds: ok })?.seconds, String(ok)).toBe(ok);
+    for (const bad of [9, 301, 0, -1, 12.5, "60", NaN, Infinity, null]) {
+      expect(m.parseOptions({ seconds: bad }), String(bad)).toBeNull();
     }
   });
 

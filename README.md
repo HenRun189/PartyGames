@@ -6,6 +6,13 @@ Plan: [docs/specs/2026-11-29-partygames-design.md](docs/specs/2026-11-29-partyga
 
 **Stand Beta Teil 1:** Gemeinsame Spielgrundlage (ein Raumserver für alle Spiele, jedes Spiel ein Modul) und als zweites Spiel **Stirnraten** (2–10 Spieler, 30/60/90 s pro Zug, 1–3 Durchgänge, Punkte für den Ratenden). Auf einem Handy mit Kippsteuerung (nach unten = richtig, nach oben = weiter; auf dem iPhone fragt der Browser vorher nach den Bewegungssensoren) und immer auch mit Tasten. Online sieht der Ratende nur Zeit und Punkte, alle anderen „Anna rät: Schaf“ mit „Richtig“ / „Weiter“. Der Host wählt das Spiel in der Lobby. In Imposter und Stirnraten sind standardmäßig 5 zufällige Kategorien vorgewählt, die gemischt werden (beliebig an-/abwählbar, mindestens 1, „Neu mischen“, „Alle“). Stirnraten auf einem Handy kommt ohne Spieler und Punkte aus: Zeit und Kategorien wählen, Start, am Rundenende Ergebnisliste und „Nochmal“.
 
+**Imposter (Stand 01.12.2026):** Spieler brauchen keinen Namen (leer = „Spieler 1“, „Spieler 2“ …). Optionen: Fragen oder Wörter, Kategorien, Tipp für den Imposter (Wort-Modus, standardmäßig an) und ein Rundentimer (aus, 1/2/3 Min oder eigene 10–600 s). Die Abstimmungsart ist fest: auf einem Handy „in echt“, online geheim in der App.
+- **Ein Handy:** Rollen reihum per Weitergeben, danach läuft die Runde ohne App (optional mit Countdown, bei 0 „Zeit um – jetzt abstimmen“), dann alle zeigen gleichzeitig, einer tippt den Namen an, Ergebnis mit beiden Fragen bzw. dem Wort.
+- **Online, Fragen:** alle antworten gleichzeitig, alle Antworten erscheinen zusammen mit der echten Frage, Diskussion (mit Timer startet der Server danach die Abstimmung).
+- **Online, Wörter:** zufälliger Startspieler, reihum ein Hinweiswort (alle sehen die Liste live, 45 s pro Zug, danach wird der Zug übersprungen; der Host kann auch von Hand überspringen). Nach jeder Runde (mit Timer erst Diskussion) stimmen alle über „Noch eine Runde“ oder „Jetzt abstimmen“ ab (Mehrheit, Gleichstand = abstimmen, 30 s, höchstens 5 Runden), danach geheime Abstimmung.
+
+Stirnraten: Rundenzeit 30/60/90 s oder eigene Zeit (10–300 s), auf einem Handy und online.
+
 **Stand Alpha:** Imposter (Fragen- und Wort-Modus, 21 Kategorien plus „18+“) – Ein-Handy-Modus und Online. Einstellbar: Abstimmung „In der App“ (jeder heimlich am eigenen Handy) oder „In echt“ (gemeinsam zeigen, einer tippt den Namen; online der Host) sowie ein Tipp für den Imposter im Wort-Modus (Kategorie als Hinweis).
 
 ## Lokale Entwicklung

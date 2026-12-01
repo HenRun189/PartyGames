@@ -8,7 +8,7 @@ import type { LogEntry } from "./types";
  */
 export type SoloState = {
   phase: "ready" | "countdown" | "playing" | "result";
-  seconds: 30 | 60 | 90;
+  seconds: number;
   /** Alle Wörter (ohne Dubletten) und der laufende Stapel; der Stapel läuft über Runden weiter. */
   pool: string[];
   words: string[];
@@ -27,7 +27,7 @@ export type SoloAction =
   /** Nur vom Browser-Timer. */
   | { type: "timeUp" };
 
-export function createSolo(seconds: 30 | 60 | 90, words: string[], rng: () => number): SoloState {
+export function createSolo(seconds: number, words: string[], rng: () => number): SoloState {
   const pool = [...new Set(words)];
   if (pool.length === 0) throw new Error("Die Kategorien haben keine Wörter.");
   return {

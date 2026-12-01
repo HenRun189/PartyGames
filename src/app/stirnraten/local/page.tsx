@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CategoriesPicker } from "@/components/CategoriesPicker";
 import { CountdownNumber, TimeLeft, useNow } from "@/components/stirnraten/Countdown";
-import { Button, Card, Page, Segmented } from "@/components/ui";
+import { SecondsChoice } from "@/components/stirnraten/Options";
+import { Button, Card, Page } from "@/components/ui";
 import { DEFAULT_CATEGORY_IDS, randomCategoryIds, wordsOf } from "@/content/categories";
-import { SECONDS_CHOICES } from "@/games/stirnraten/module";
 import {
   createSolo,
   soloCorrectCount,
@@ -19,7 +19,7 @@ import {
 import type { TiltEvent } from "@/lib/tilt";
 import { useTilt } from "@/lib/useTilt";
 
-type Settings = { categoryIds: string[]; seconds: 30 | 60 | 90 };
+type Settings = { categoryIds: string[]; seconds: number };
 
 /**
  * Stirnraten auf einem Handy: keine Namen, keine Punkte. Zeit und Kategorien wählen, Handy an die
@@ -94,10 +94,9 @@ export default function LocalStirnratenPage() {
         ) : (
           <>
             <Card className="flex flex-col gap-4">
-              <Segmented
+              <SecondsChoice
                 label="Zeit pro Runde"
                 value={settings.seconds}
-                options={SECONDS_CHOICES.map((s) => ({ value: s, label: `${s} s` }))}
                 onChange={(seconds) => setSettings({ ...settings, seconds })}
               />
               <CategoriesPicker

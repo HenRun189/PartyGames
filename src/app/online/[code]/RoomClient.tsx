@@ -4,11 +4,10 @@ import Link from "next/link";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { GamePicker } from "@/components/GamePicker";
 import { gameUi } from "@/components/games";
-import { Button, Card, Page, inputClass } from "@/components/ui";
+import { Button, Card, Page } from "@/components/ui";
 import { games } from "@/games/registry";
 import { normalizeRoomCode } from "@/lib/roomCode";
-import { useStored, writeStored } from "@/lib/storage";
-import { NAME_KEY, useRoom } from "@/lib/useRoom";
+import { useRoom } from "@/lib/useRoom";
 
 /**
  * Der Raumcode steht im Pfad (`…/online/XLCY`). Bei statischem Hosting liefert nginx für jeden
@@ -51,45 +50,11 @@ function RoomFromUrl() {
       </Page>
     );
   }
-  return <Room code={code} />;
+  return <Connected code={code} />;
 }
 
-function Room({ code }: { code: string }) {
-  const name = useStored(NAME_KEY);
-  const [draft, setDraft] = useState("");
-
-  if (!name) {
-    return (
-      <Page>
-        <h1 className="text-2xl font-bold">Raum {code}</h1>
-        <Card className="flex flex-col gap-2">
-          <label htmlFor="name" className="font-semibold">
-            Dein Name
-          </label>
-          <input
-            id="name"
-            className={inputClass}
-            value={draft}
-            maxLength={20}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <Button
-            disabled={draft.trim() === ""}
-            onClick={() => {
-              writeStored(NAME_KEY, draft.trim());
-            }}
-          >
-            Beitreten
-          </Button>
-        </Card>
-      </Page>
-    );
-  }
-  return <Connected code={code} name={name} onRename={() => writeStored(NAME_KEY, "")} />;
-}
-
-function Connected({ code, name, onRename }: { code: string; name: string; onRename(): void }) {
-  const { lobby, view, me, send, error, connected } = useRoom(code, name);
+function Connected({ code }: { code: string }) {
+  const { lobby, view, me, send, error, connected } = useRoom(code);
   const [copied, setCopied] = useState(false);
 
   const header = (
@@ -103,9 +68,9 @@ function Connected({ code, name, onRename }: { code: string; name: string; onRen
     <Card className="border-red-300 text-red-600 dark:border-red-900">
       <p>{error}</p>
       {!lobby && !view && (
-        <Button variant="secondary" className="mt-3" onClick={onRename}>
-          Anderen Namen wählen
-        </Button>
+        <Link href="/online" className="mt-3 block text-violet-500">
+          Zurück und anderen Namen wählen
+        </Link>
       )}
     </Card>
   );

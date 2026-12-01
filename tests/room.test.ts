@@ -89,9 +89,10 @@ describe("Lobby", () => {
     expect(out[0].to).toBe("c2");
   });
 
-  test("leerer Name und ungueltige Spieler-ID geben error", () => {
+  test("ungueltige Spieler-ID gibt error, leerer Name wird automatisch 'Spieler 1'", () => {
     const { join } = setup();
-    expect(errors(join("c1", "id-a", "   "))).toHaveLength(1);
+    const auto = join("c1", "id-a", "   ")[0].msg;
+    expect(auto.type === "lobby" && auto.players[0].name).toBe("Spieler 1");
     expect(errors(join("c1", "id a!", "Anna"))).toHaveLength(1);
   });
 
@@ -357,11 +358,11 @@ describe("parseClientMessage", () => {
 describe("Spielauswahl", () => {
   test("Lobby enthaelt Spiel und Optionen, Host aendert sie live fuer alle", () => {
     const { send } = lobbyOfThree();
-    const out = send("c1", { type: "selectGame", gameId: "imposter", options: { votingMode: "real" } });
+    const out = send("c1", { type: "selectGame", gameId: "imposter", options: { roundTimer: 120 } });
     expect(out.map((o) => o.to).sort()).toEqual(["c1", "c2", "c3"]);
     const m = out[0].msg;
     expect(m.type === "lobby" && m.gameId).toBe("imposter");
-    expect(m.type === "lobby" && (m.options as { votingMode: string }).votingMode).toBe("real");
+    expect(m.type === "lobby" && (m.options as { roundTimer: number }).roundTimer).toBe(120);
   });
 
   test("nur der Host darf selectGame und start", () => {

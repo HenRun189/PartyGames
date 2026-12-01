@@ -82,6 +82,12 @@ describe("Stirnraten solo (ein Handy, ohne Spieler)", () => {
     expect(soloWord(e)).toEqual(expect.any(String));
   });
 
+  test("eigene Rundenzeit gilt fuer Countdown-Ende und Zeitablauf", () => {
+    let s = soloReduce(createSolo(45, words, () => 0), { type: "start" }, T0);
+    s = soloReduce(s, { type: "timeUp" }, START);
+    expect(s.endsAt).toBe(START + 45_000);
+  });
+
   test("create lehnt eine leere Wortliste ab", () => {
     expect(() => createSolo(30, [], () => 0)).toThrow();
   });

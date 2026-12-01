@@ -6,6 +6,13 @@ import type { Action, Options, State, View } from "./types";
 export const DEFAULT_STIRNRATEN_OPTIONS: Options = { categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 };
 
 export const SECONDS_CHOICES = [30, 60, 90] as const;
+export const MIN_SECONDS = 10;
+export const MAX_SECONDS = 300;
+
+/** Eigene Rundenzeit: ganze Sekunden von 10 bis 300. */
+export function isValidSeconds(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v >= MIN_SECONDS && v <= MAX_SECONDS;
+}
 export const ROUNDS_CHOICES = [1, 2, 3] as const;
 
 function asRecord(raw: unknown): Record<string, unknown> | null {
@@ -26,10 +33,10 @@ export const stirnratenModule: GameModule<State, Action, View, Options> = {
     if (!m) return null;
     const d = DEFAULT_STIRNRATEN_OPTIONS;
     const categoryIds = parseCategoryIds(m.categoryIds ?? d.categoryIds);
-    const seconds = m.seconds ?? d.seconds;
+    const seconds = m.seconds === undefined ? d.seconds : m.seconds;
     const rounds = m.rounds ?? d.rounds;
     if (categoryIds === null) return null;
-    if (seconds !== 30 && seconds !== 60 && seconds !== 90) return null;
+    if (!isValidSeconds(seconds)) return null;
     if (rounds !== 1 && rounds !== 2 && rounds !== 3) return null;
     return { categoryIds, seconds, rounds };
   },
