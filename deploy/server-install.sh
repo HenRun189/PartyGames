@@ -21,6 +21,7 @@ systemctl enable --now partygames-ws
 # nginx: Die Konfiguration wird als root-eigene Kopie abgelegt (nicht aus dem Deploy-Ordner eingebunden,
 # damit der eingeschränkte Benutzer nginx nicht verändern kann). Änderungen an nginx-partygame.conf
 # wirken erst, wenn dieses Skript erneut als root läuft.
+[ -f "$NGINX_CONF" ] && cp -a "$NGINX_CONF" "$NGINX_CONF.bak-partygames"
 install -o root -g root -m 644 "$APP_DIR/deploy/nginx-partygame.conf" "$NGINX_CONF"
 
 # Einbindung einmalig eintragen, vorher Sicherung anlegen.
@@ -33,7 +34,8 @@ if nginx -t; then
   echo "nginx neu geladen."
 else
   echo "nginx-Test fehlgeschlagen, Änderung wird zurückgenommen." >&2
-  cp -a "$SNIPPET.bak-partygames" "$SNIPPET"
+  [ -f "$SNIPPET.bak-partygames" ] && cp -a "$SNIPPET.bak-partygames" "$SNIPPET"
+  [ -f "$NGINX_CONF.bak-partygames" ] && cp -a "$NGINX_CONF.bak-partygames" "$NGINX_CONF"
   nginx -t
   exit 1
 fi
