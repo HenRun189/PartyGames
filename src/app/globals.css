@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Die App ist immer dunkel (Party-Abend): `dark:`-Klassen gelten über die Klasse `dark` am <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display-face);
+
+  /* Indigo statt Grau: Karten, Flächen, Rahmen, gedämpfter Text */
+  --color-neutral-100: #f3efff;
+  --color-neutral-200: #d9d0ff;
+  --color-neutral-300: #bcb0f2;
+  --color-neutral-500: #a79be0;
+  --color-neutral-700: #43379a;
+  --color-neutral-800: #32287f;
+  --color-neutral-900: #241b63;
+
+  /* Pink als Hauptfarbe (Tasten, Auswahl), Gelb für Links und Akzente */
+  --color-violet-400: #ffe27a;
+  --color-violet-500: #ffd23f;
+  --color-violet-600: #e6286e;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  --background: #150f3d;
+  --foreground: #f3efff;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgb(255 210 63 / 0.14) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 22%, rgb(61 219 176 / 0.14) 0 2px, transparent 3px),
+    radial-gradient(circle at 35% 70%, rgb(230 40 110 / 0.16) 0 2px, transparent 3px),
+    radial-gradient(circle at 90% 85%, rgb(255 210 63 / 0.12) 0 2px, transparent 3px);
+  background-size: 180px 180px, 240px 240px, 210px 210px, 260px 260px;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display-face), var(--font-body), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
