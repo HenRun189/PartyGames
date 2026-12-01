@@ -10,7 +10,7 @@
     "test": "vitest run",
     "build:ws": "esbuild server/ws.ts --bundle --platform=node --format=cjs --target=node22 --minify --outfile=dist/ws.cjs",
     "dev:ws": "npm run build:ws && node dist/ws.cjs",
-    "build:static": "cross-env STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/partygame NEXT_PUBLIC_WS_HOST= NEXT_PUBLIC_WS_PREFIX=partygame/ws next build",
+    "build:static": "cross-env STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/partygame NEXT_PUBLIC_WS_HOST= NEXT_PUBLIC_WS_PREFIX=partygame/ws NEXT_PUBLIC_CHAT_URL=/ next build",
     "dev:all": "concurrently -k -n web,ws -c blue,green \"npm run dev\" \"npm run dev:ws\""
   },
   "dependencies": {

@@ -1,8 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ChatLink } from "@/components/ChatLink";
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">{children}</main>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
+      <ChatLink />
+      {children}
+    </main>
   );
 }
 
