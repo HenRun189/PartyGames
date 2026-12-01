@@ -15,7 +15,7 @@ const players: Player[] = [
 const T = 1_000_000;
 
 /** rng 0 => p0 ist Imposter und (Wort online) Startspieler. */
-const local = (pair = qPair, roundTimer: number | null = null) =>
+const local = (pair = wPair, roundTimer: number | null = null) =>
   createGame(players, pair, () => 0, { flow: "local", roundTimer }, T);
 const online = (pair = qPair, roundTimer: number | null = null, rng: () => number = () => 0) =>
   createGame(players, pair, rng, { flow: "online", roundTimer }, T);
@@ -31,22 +31,39 @@ describe("Ein Handy: Rollen reihum, dann Abstimmung in echt", () => {
   });
 
   test("mit Rundentimer startet die Frist erst nach der Rollenverteilung", () => {
-    let s = local(qPair, 90);
+    let s = local(wPair, 90);
     expect(s.deadline).toBeNull();
     s = reduce(s, { type: "startRound" }, T + 5000);
     expect(s.deadline).toBe(T + 5000 + 90_000);
   });
 
   test("Zeit um aendert auf einem Handy nichts: nur die Oberflaeche zeigt es an", () => {
-    const s = reduce(local(qPair, 30), { type: "startRound" }, T);
+    const s = reduce(local(wPair, 30), { type: "startRound" }, T);
     expect(reduce(s, { type: "timeUp" }, T + 30_000)).toBe(s);
   });
 
-  test("Antworten tippen gibt es lokal nicht", () => {
-    const s = local();
+  test("Fragen: alle tippen ihre Antwort in der Rollenverteilung, danach liegen alle offen (reveal)", () => {
+    let s = local(qPair);
+    expect(reduce(s, { type: "startRound" }, T)).toBe(s); // bei Fragen gibt es keine stille Runde
+    for (const p of players) s = reduce(s, { type: "answer", playerId: p.id, text: `A-${p.id}` }, T);
+    expect(s.phase).toBe("reveal");
+    expect(viewFor(s, "p0").groupQuestion).toBe("HAUPTFRAGE?");
+    expect(viewFor(s, "p0").answers).toEqual({ p0: "A-p0", p1: "A-p1", p2: "A-p2", p3: "A-p3" });
+    expect(reduce(s, { type: "startVoting" }, T).phase).toBe("voting");
+  });
+
+  test("Fragen ein Handy mit Rundentimer: Frist beginnt, wenn alle geantwortet haben", () => {
+    let s = local(qPair, 60);
+    for (const p of players) s = reduce(s, { type: "answer", playerId: p.id, text: "x" }, T + 7000);
+    expect(s.deadline).toBe(T + 7000 + 60_000);
+  });
+
+  test("Wörter ein Handy: Antworten werden nicht angenommen, ein Startspieler steht fest", () => {
+    const s = local(wPair);
     expect(reduce(s, { type: "answer", playerId: "p1", text: "x" }, T)).toBe(s);
-    const r = reduce(s, { type: "startRound" }, T);
-    expect(reduce(r, { type: "answer", playerId: "p1", text: "x" }, T)).toBe(r);
+    expect(s.order[0]).toBe("p0"); // rng 0
+    const other = createGame(players, wPair, () => 0.99, { flow: "local" }, T);
+    expect(other.order[0]).toBe("p3");
   });
 
   test("Abstimmen ist erst in der Runde moeglich und fuehrt zur Abstimmung in echt", () => {
@@ -81,11 +98,12 @@ describe("Ein Handy: Rollen reihum, dann Abstimmung in echt", () => {
   });
 
   test("Sichten: jeder sieht nur seine Rolle, das Ergebnis zeigt beide Fragen", () => {
-    const s = local();
+    const s = local(qPair);
     expect(viewFor(s, "p0").myQuestion).toBe("IMPOSTERFRAGE?");
     expect(viewFor(s, "p1").myQuestion).toBe("HAUPTFRAGE?");
     expect(JSON.stringify(viewFor(s, "p1"))).not.toContain("IMPOSTERFRAGE");
-    const done = reduce(reduce(reduce(s, { type: "startRound" }, T), { type: "startVoting" }, T), { type: "accuse", targetId: "p1" }, T);
+    const answered = players.reduce((st, p) => reduce(st, { type: "answer", playerId: p.id, text: "x" }, T), s);
+    const done = reduce(reduce(answered, { type: "startVoting" }, T), { type: "accuse", targetId: "p1" }, T);
     const v = viewFor(done, "p2");
     expect(v.flow).toBe("local");
     expect(v.result).toMatchObject({ pair: qPair, accusedId: "p1", winner: "imposter" });

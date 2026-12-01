@@ -54,8 +54,8 @@ export function createGame(
   const flow = options.flow ?? "online";
   const word = pair.imposter === "";
 
-  // Wort-Modus online: zufälliger Startspieler, dann reihum in Spielerreihenfolge.
-  const start = flow === "online" && word ? pick(cleaned.length) : 0;
+  // Wort-Modus: zufälliger Startspieler, dann reihum (online der Hinweis-Reihenfolge, auf einem Handy „wer fängt an“).
+  const start = word ? pick(cleaned.length) : 0;
   const order = [...cleaned.slice(start), ...cleaned.slice(0, start)].map((p) => p.id);
 
   const phase = flow === "local" ? "dealing" : word ? "clues" : "answering";
@@ -148,7 +148,9 @@ function pushClue(state: GameState, text: string, now: number): GameState {
 export function reduce(state: GameState, action: Action, now = 0): GameState {
   switch (action.type) {
     case "answer": {
-      if (state.phase !== "answering") return state;
+      // Ein Handy, Fragen: jeder tippt seine Antwort gleich nach dem Ansehen der Frage.
+      const localDealing = state.phase === "dealing" && state.flow === "local" && !isWordMode(state);
+      if (state.phase !== "answering" && !localDealing) return state;
       if (!isPlayer(state, action.playerId)) return state;
       if (Object.hasOwn(state.answers, action.playerId)) return state;
       const text = action.text.trim().slice(0, MAX_ANSWER_LENGTH);
@@ -169,7 +171,8 @@ export function reduce(state: GameState, action: Action, now = 0): GameState {
     case "skipTurn":
       return state.phase === "clues" ? pushClue(state, "", now) : state;
     case "startRound":
-      if (state.phase !== "dealing") return state;
+      // Nur Wörter: dort wird alles laut gesagt. Bei Fragen führen die Antworten ins „reveal“.
+      if (state.phase !== "dealing" || !isWordMode(state)) return state;
       return { ...state, phase: "round", deadline: timerDeadline(state, now) };
     case "startVoting":
       if (state.phase === "reveal" || state.phase === "round") return { ...state, phase: "voting", deadline: null };

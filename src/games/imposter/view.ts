@@ -43,7 +43,7 @@ export function viewFor(state: GameState, playerId: string): PlayerView {
   const isImposter = playerId === state.imposterId;
   const word = state.pair.imposter === "";
   const answersOpen = state.phase === "reveal" || state.phase === "voting" || state.phase === "result";
-  const onlineQuestion = state.flow === "online" && !word;
+  const onlineQuestion = !word; // Fragen: online und auf einem Handy liegen die Antworten nach dem Aufdecken offen
   return {
     phase: state.phase,
     flow: state.flow,

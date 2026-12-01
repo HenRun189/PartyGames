@@ -7,9 +7,9 @@ export type { Player } from "../types";
 export type Flow = "local" | "online";
 
 export type Phase =
-  /** Nur ein Handy: Rollen werden reihum angesehen. */
+  /** Nur ein Handy: Rollen werden reihum angesehen (bei Fragen gleich mit Antwort-Eingabe). */
   | "dealing"
-  /** Nur ein Handy: die Runde läuft (alles wird laut besprochen), optional mit Zeitlimit. */
+  /** Nur ein Handy, Wörter: die Runde läuft (alles wird laut besprochen), optional mit Zeitlimit. */
   | "round"
   /** Online, Fragen: alle antworten gleichzeitig. */
   | "answering"
