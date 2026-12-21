@@ -1,4 +1,4 @@
-import { wordToPair, type Category, type QuestionPair } from "../../content/categories";
+import { categoryWords, wordToPair, type Category, type Difficulty, type QuestionPair } from "../../content/categories";
 
 export type Mode = "question" | "word";
 
@@ -7,11 +7,11 @@ export function pickFromCategories(
   cats: Category[],
   mode: Mode,
   rng: () => number,
-  hard = false,
+  difficulty: Difficulty = "normal",
 ): { pair: QuestionPair; categoryName: string } {
   const pool = cats.flatMap((c) =>
     mode === "word"
-      ? (hard ? [...c.words, ...c.hardWords] : c.words).map((w) => ({ pair: wordToPair(w), categoryName: c.name }))
+      ? categoryWords(c, difficulty).map((w) => ({ pair: wordToPair(w), categoryName: c.name }))
       : c.pairs.map((pair) => ({ pair, categoryName: c.name })),
   );
   return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];

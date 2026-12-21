@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { categories, DEFAULT_CATEGORY_IDS, parseCategoryIds, randomCategoryIds, wordsOf } from "@/content/categories";
+import { categories, DEFAULT_CATEGORY_IDS, parseCategoryIds, parseDifficulty, randomCategoryIds, wordsOf } from "@/content/categories";
 import { pickFromCategories } from "@/games/imposter/setup";
 
 describe("Kategorien-Auswahl", () => {
@@ -51,9 +51,9 @@ describe("pickFromCategories", () => {
 });
 
 describe("Schwere Begriffe", () => {
-  test("wordsOf: ohne Schalter nur normale Woerter, mit Schalter kommen die schweren dazu", () => {
+  test("wordsOf: normal nur normale Woerter, gemischt kommen die schweren dazu", () => {
     const normal = wordsOf(["tiere"]);
-    const withHard = wordsOf(["tiere"], true);
+    const withHard = wordsOf(["tiere"], "mixed");
     expect(normal).toContain("Katze");
     expect(normal).not.toContain("Axolotl");
     expect(withHard).toContain("Katze");
@@ -65,10 +65,10 @@ describe("Schwere Begriffe", () => {
   test("pickFromCategories im Wort-Modus zieht mit Schalter auch schwere Begriffe", () => {
     const cats = [categories.find((c) => c.id === "tiere")!];
     const total = cats[0].words.length + cats[0].hardWords.length;
-    const last = pickFromCategories(cats, "word", () => 0.9999, true);
+    const last = pickFromCategories(cats, "word", () => 0.9999, "mixed");
     expect(cats[0].hardWords).toContain(last.pair.main);
     expect(total).toBeGreaterThan(cats[0].words.length);
-    const noHard = pickFromCategories(cats, "word", () => 0.9999, false);
+    const noHard = pickFromCategories(cats, "word", () => 0.9999, "normal");
     expect(cats[0].words).toContain(noHard.pair.main);
   });
 
@@ -76,5 +76,35 @@ describe("Schwere Begriffe", () => {
     for (let i = 0; i < 100; i++) {
       for (const id of randomCategoryIds(Math.random)) expect(categories.find((c) => c.id === id)?.adult).toBe(false);
     }
+  });
+});
+
+describe("Schwierigkeit", () => {
+  test("wordsOf: Normal nur normale, Gemischt beides, Schwer nur schwere Begriffe", () => {
+    const n = wordsOf(["tiere"], "normal");
+    const m = wordsOf(["tiere"], "mixed");
+    const h = wordsOf(["tiere"], "hard");
+    expect(n).toContain("Katze");
+    expect(n).not.toContain("Axolotl");
+    expect(m).toContain("Katze");
+    expect(m).toContain("Axolotl");
+    expect(h).toContain("Axolotl");
+    expect(h).not.toContain("Katze");
+    expect(m.length).toBe(n.length + h.length);
+  });
+
+  test("jede Kategorie liefert in jeder Stufe genug Woerter fuer ein Spiel", () => {
+    for (const c of categories) for (const d of ["normal", "mixed", "hard"] as const) {
+      expect(wordsOf([c.id], d).length, `${c.id} ${d}`).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  test("parseDifficulty: gueltig, Standard, altes hard-Feld und Muell", () => {
+    expect(parseDifficulty(undefined, undefined)).toBe("normal");
+    expect(parseDifficulty("hard", undefined)).toBe("hard");
+    expect(parseDifficulty(undefined, true)).toBe("mixed");
+    expect(parseDifficulty(undefined, false)).toBe("normal");
+    for (const bad of ["sehr schwer", 3, null, {}]) expect(parseDifficulty(bad, undefined)).toBeNull();
+    expect(parseDifficulty(undefined, "ja")).toBeNull();
   });
 });

@@ -6,7 +6,7 @@ import { CategoriesPicker } from "@/components/CategoriesPicker";
 import { CountdownNumber, TimeLeft, useNow } from "@/components/stirnraten/Countdown";
 import { SecondsChoice } from "@/components/stirnraten/Options";
 import { Button, Card, Page } from "@/components/ui";
-import { DEFAULT_CATEGORY_IDS, randomCategoryIds, wordsOf } from "@/content/categories";
+import { DEFAULT_CATEGORY_IDS, randomCategoryIds, wordsOf, type Difficulty } from "@/content/categories";
 import {
   createSolo,
   soloCorrectCount,
@@ -19,14 +19,14 @@ import {
 import type { TiltEvent } from "@/lib/tilt";
 import { useTilt } from "@/lib/useTilt";
 
-type Settings = { categoryIds: string[]; seconds: number; hard: boolean };
+type Settings = { categoryIds: string[]; seconds: number; difficulty: Difficulty };
 
 /**
  * Stirnraten auf einem Handy: keine Namen, keine Punkte. Zeit und Kategorien wählen, Handy an die
  * Stirn, die anderen erklären. Danach Ergebnisliste und „Nochmal“ für den Nächsten.
  */
 export default function LocalStirnratenPage() {
-  const [settings, setSettings] = useState<Settings>({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, hard: false });
+  const [settings, setSettings] = useState<Settings>({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, difficulty: "normal" });
   const [game, setGame] = useState<SoloState | null>(null);
   const [flash, setFlash] = useState<TiltEvent | null>(null);
 
@@ -69,7 +69,7 @@ export default function LocalStirnratenPage() {
   async function start() {
     // iOS fragt beim ersten Mal nach den Bewegungssensoren; das muss aus dem Tipp heraus passieren.
     if (tilt.support === "needsPermission") await tilt.request();
-    const g = game ?? createSolo(settings.seconds, wordsOf(settings.categoryIds, settings.hard), Math.random);
+    const g = game ?? createSolo(settings.seconds, wordsOf(settings.categoryIds, settings.difficulty), Math.random);
     setGame(soloReduce(g, { type: "start" }, Date.now()));
   }
 
@@ -102,8 +102,8 @@ export default function LocalStirnratenPage() {
               <CategoriesPicker
                 selected={settings.categoryIds}
                 onChange={(categoryIds) => setSettings({ ...settings, categoryIds })}
-                hard={settings.hard}
-                onHardChange={(hard) => setSettings({ ...settings, hard })}
+                difficulty={settings.difficulty}
+                onDifficultyChange={(difficulty) => setSettings({ ...settings, difficulty })}
               />
             </Card>
             <p className="text-center text-sm text-neutral-500">

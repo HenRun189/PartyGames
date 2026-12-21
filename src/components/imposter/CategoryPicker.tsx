@@ -3,7 +3,7 @@
 import { CategoriesPicker } from "@/components/CategoriesPicker";
 import { TimeChoice } from "@/components/TimeChoice";
 import { Segmented } from "@/components/ui";
-import { DEFAULT_CATEGORY_IDS } from "@/content/categories";
+import { DEFAULT_CATEGORY_IDS, type Difficulty } from "@/content/categories";
 import { MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from "@/games/imposter/engine";
 import type { Mode } from "@/games/imposter/setup";
 
@@ -12,8 +12,8 @@ export type Settings = {
   mode: Mode;
   /** Tipp für den Imposter; wirkt nur im Wort-Modus. */
   hint: boolean;
-  /** Auch schwere Begriffe (nur Wort-Modus). */
-  hard: boolean;
+  /** Schwierigkeit der Wörter (nur Wort-Modus). */
+  difficulty: Difficulty;
   /** Diskussionszeit in Sekunden (10–600), `null` = aus. */
   roundTimer: number | null;
 };
@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   categoryIds: DEFAULT_CATEGORY_IDS,
   mode: "question",
   hint: true,
-  hard: false,
+  difficulty: "normal",
   roundTimer: null,
 };
 
@@ -44,8 +44,8 @@ export function CategoryPicker({ settings, onChange }: { settings: Settings; onC
       <CategoriesPicker
         selected={settings.categoryIds}
         onChange={(categoryIds) => set({ categoryIds })}
-        hard={word ? settings.hard : undefined}
-        onHardChange={word ? (hard) => set({ hard }) : undefined}
+        difficulty={word ? settings.difficulty : undefined}
+        onDifficultyChange={word ? (difficulty) => set({ difficulty }) : undefined}
       />
       <TimeChoice
         label="Rundentimer (Zeit zum Diskutieren)"

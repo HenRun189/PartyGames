@@ -55,7 +55,7 @@ export default function LocalImposterPage() {
     try {
       const names = fillNames(setup.names, sanitizeName);
       const players = names.map((name, i) => ({ id: `p${i}`, name }));
-      const { pair, categoryName } = pickFromCategories(cats, setup.mode, Math.random, setup.hard);
+      const { pair, categoryName } = pickFromCategories(cats, setup.mode, Math.random, setup.difficulty);
       setGame(
         createGame(players, pair, Math.random, {
           flow: "local",

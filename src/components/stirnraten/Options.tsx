@@ -45,8 +45,8 @@ export function StirnratenOptions({
       <CategoriesPicker
         selected={options.categoryIds}
         onChange={(categoryIds) => onChange({ ...options, categoryIds })}
-        hard={options.hard}
-        onHardChange={(hard) => onChange({ ...options, hard })}
+        difficulty={options.difficulty}
+        onDifficultyChange={(difficulty) => onChange({ ...options, difficulty })}
       />
       <SecondsChoice
         label="Zeit pro Zug"

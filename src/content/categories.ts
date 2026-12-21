@@ -505,7 +505,26 @@ export function parseCategoryIds(raw: unknown): string[] | null {
   return out;
 }
 
-/** Alle Wörter der gewählten Kategorien in einem Topf (ohne Dubletten); mit `hard` auch die schweren Begriffe. */
-export function wordsOf(ids: string[], hard = false): string[] {
-  return [...new Set(ids.flatMap((id) => (hard ? [...(getCategory(id)?.words ?? []), ...(getCategory(id)?.hardWords ?? [])] : (getCategory(id)?.words ?? []))))];
+/** Schwierigkeit der Wörter: nur normale, normale plus schwere, oder nur schwere Begriffe. */
+export type Difficulty = "normal" | "mixed" | "hard";
+export const DIFFICULTIES: readonly Difficulty[] = ["normal", "mixed", "hard"];
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = { normal: "Normal", mixed: "Gemischt", hard: "Schwer" };
+
+/** Wörter einer Kategorie in der gewählten Schwierigkeit. */
+export function categoryWords(c: Category, difficulty: Difficulty): string[] {
+  return difficulty === "normal" ? c.words : difficulty === "hard" ? c.hardWords : [...c.words, ...c.hardWords];
+}
+
+/** Prüft eine Schwierigkeit aus Einstellungen; das alte Feld `hard: true` zählt als „Gemischt“. */
+export function parseDifficulty(difficulty: unknown, legacyHard: unknown, fallback: Difficulty = "normal"): Difficulty | null {
+  if (difficulty === undefined) return legacyHard === true ? "mixed" : legacyHard === undefined || legacyHard === false ? fallback : null;
+  return DIFFICULTIES.includes(difficulty as Difficulty) ? (difficulty as Difficulty) : null;
+}
+
+/** Alle Wörter der gewählten Kategorien in einem Topf (ohne Dubletten) in der gewählten Schwierigkeit. */
+export function wordsOf(ids: string[], difficulty: Difficulty = "normal"): string[] {
+  return [...new Set(ids.flatMap((id) => {
+    const c = getCategory(id);
+    return c ? categoryWords(c, difficulty) : [];
+  }))];
 }

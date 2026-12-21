@@ -8,7 +8,7 @@ const players = [
   { id: "p2", name: "Cem" },
 ];
 const words = ["Schaf", "Kuh", "Hund", "Katze", "Pferd", "Hase", "Fuchs", "Wolf", "Bär", "Eule"];
-const opts: Options = { categoryIds: ["tiere"], seconds: 60, rounds: 1, hard: false };
+const opts: Options = { categoryIds: ["tiere"], seconds: 60, rounds: 1, difficulty: "normal" };
 const rng0 = () => 0; // Reihenfolge = Eingabereihenfolge
 
 const T0 = 1_000_000;

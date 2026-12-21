@@ -1,23 +1,23 @@
 "use client";
 
-import { categories, randomCategoryIds } from "@/content/categories";
-import { Button } from "@/components/ui";
+import { DIFFICULTIES, DIFFICULTY_LABELS, categories, randomCategoryIds, type Difficulty } from "@/content/categories";
+import { Button, Segmented } from "@/components/ui";
 
 /**
  * Mehrfachauswahl der Kategorien (mindestens eine); alle gewählten werden im Spiel gemischt.
  * „Neu mischen“ wählt 5 neue zufällige, „Alle“ alle außer 18+, „Nur 18+“ nur die Erwachsenen-Modi.
- * Mit `hard`/`onHardChange` gibt es den Schalter für schwere Begriffe.
+ * Mit `difficulty`/`onDifficultyChange` gibt es die Auswahl der Wort-Schwierigkeit.
  */
 export function CategoriesPicker({
   selected,
   onChange,
-  hard,
-  onHardChange,
+  difficulty,
+  onDifficultyChange,
 }: {
   selected: string[];
   onChange(ids: string[]): void;
-  hard?: boolean;
-  onHardChange?(hard: boolean): void;
+  difficulty?: Difficulty;
+  onDifficultyChange?(difficulty: Difficulty): void;
 }) {
   const adultIds = categories.filter((c) => c.adult).map((c) => c.id);
   const adultOn = selected.some((id) => adultIds.includes(id));
@@ -66,21 +66,22 @@ export function CategoriesPicker({
           </p>
         )}
       </div>
-      {onHardChange && (
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={hard === true}
-            onChange={(e) => onHardChange(e.target.checked)}
+      {onDifficultyChange && difficulty && (
+        <div className="flex flex-col gap-1">
+          <Segmented
+            label="Schwierigkeit"
+            value={difficulty}
+            options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))}
+            onChange={(d) => onDifficultyChange(d)}
           />
-          <span>
-            Schwere Begriffe dazu
-            <span className="block text-sm text-neutral-500">
-              Zusätzlich ausgefallene, schwerere Wörter aus den gewählten Kategorien.
-            </span>
-          </span>
-        </label>
+          <p className="text-sm text-neutral-500">
+            {difficulty === "normal"
+              ? "Bekannte, einfache Wörter."
+              : difficulty === "mixed"
+                ? "Einfache und ausgefallene, schwere Wörter gemischt."
+                : "Nur ausgefallene, schwere Wörter – für Profis."}
+          </p>
+        </div>
       )}
       <div className="grid grid-cols-3 gap-2">
         <Button variant="secondary" onClick={() => onChange(randomCategoryIds(Math.random))}>
