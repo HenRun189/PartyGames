@@ -49,3 +49,32 @@ describe("pickFromCategories", () => {
     expect(pickFromCategories(cats, "question", () => 0.9999).pair).toEqual(cats[1].pairs.at(-1));
   });
 });
+
+describe("Schwere Begriffe", () => {
+  test("wordsOf: ohne Schalter nur normale Woerter, mit Schalter kommen die schweren dazu", () => {
+    const normal = wordsOf(["tiere"]);
+    const withHard = wordsOf(["tiere"], true);
+    expect(normal).toContain("Katze");
+    expect(normal).not.toContain("Axolotl");
+    expect(withHard).toContain("Katze");
+    expect(withHard).toContain("Axolotl");
+    expect(withHard.length).toBeGreaterThan(normal.length);
+    expect(new Set(withHard).size).toBe(withHard.length);
+  });
+
+  test("pickFromCategories im Wort-Modus zieht mit Schalter auch schwere Begriffe", () => {
+    const cats = [categories.find((c) => c.id === "tiere")!];
+    const total = cats[0].words.length + cats[0].hardWords.length;
+    const last = pickFromCategories(cats, "word", () => 0.9999, true);
+    expect(cats[0].hardWords).toContain(last.pair.main);
+    expect(total).toBeGreaterThan(cats[0].words.length);
+    const noHard = pickFromCategories(cats, "word", () => 0.9999, false);
+    expect(cats[0].words).toContain(noHard.pair.main);
+  });
+
+  test("18+-Kategorien werden weder zufaellig vorgewaehlt noch von 'Alle' erfasst", () => {
+    for (let i = 0; i < 100; i++) {
+      for (const id of randomCategoryIds(Math.random)) expect(categories.find((c) => c.id === id)?.adult).toBe(false);
+    }
+  });
+});

@@ -12,6 +12,8 @@ export type Settings = {
   mode: Mode;
   /** Tipp für den Imposter; wirkt nur im Wort-Modus. */
   hint: boolean;
+  /** Auch schwere Begriffe (nur Wort-Modus). */
+  hard: boolean;
   /** Diskussionszeit in Sekunden (10–600), `null` = aus. */
   roundTimer: number | null;
 };
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   categoryIds: DEFAULT_CATEGORY_IDS,
   mode: "question",
   hint: true,
+  hard: false,
   roundTimer: null,
 };
 
@@ -38,7 +41,12 @@ export function CategoryPicker({ settings, onChange }: { settings: Settings; onC
         ]}
         onChange={(mode) => set({ mode })}
       />
-      <CategoriesPicker selected={settings.categoryIds} onChange={(categoryIds) => set({ categoryIds })} />
+      <CategoriesPicker
+        selected={settings.categoryIds}
+        onChange={(categoryIds) => set({ categoryIds })}
+        hard={word ? settings.hard : undefined}
+        onHardChange={word ? (hard) => set({ hard }) : undefined}
+      />
       <TimeChoice
         label="Rundentimer (Zeit zum Diskutieren)"
         value={settings.roundTimer}

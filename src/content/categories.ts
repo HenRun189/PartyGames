@@ -1,14 +1,19 @@
 export type QuestionPair = { main: string; imposter: string };
 
+import { EXTRA_WORDS, HARD_WORDS } from "./wordbank";
+import { MORE_DEFS } from "./moreCategories";
+
 export type Category = {
   id: string;
   name: string;
   adult: boolean;
   pairs: QuestionPair[];
   words: string[];
+  /** Nur mit „Schwere Begriffe“ im Spiel. */
+  hardWords: string[];
 };
 
-type Def = {
+export type Def = {
   id: string;
   name: string;
   adult?: boolean;
@@ -16,6 +21,8 @@ type Def = {
   pairs: [string, string][];
   /** Kommagetrennte Wortliste */
   words: string;
+  /** Kommagetrennte schwere Begriffe (nur Kategorien aus `moreCategories`; sonst siehe `wordbank`) */
+  hard?: string;
 };
 
 const defs: Def[] = [
@@ -442,13 +449,25 @@ const defs: Def[] = [
   },
 ];
 
-export const categories: Category[] = defs.map((d) => ({
-  id: d.id,
-  name: d.name,
-  adult: d.adult ?? false,
-  pairs: d.pairs.map(([main, imposter]) => ({ main, imposter })),
-  words: d.words.split(",").map((w) => w.trim()),
-}));
+const split = (list: string | undefined) =>
+  (list ?? "")
+    .split(",")
+    .map((w) => w.trim())
+    .filter((w) => w !== "");
+const unique = (list: string[]) => [...new Set(list)];
+
+export const categories: Category[] = [...defs, ...MORE_DEFS].map((d) => {
+  const words = unique([...split(d.words), ...split(EXTRA_WORDS[d.id])]);
+  const own = new Set(words.map((w) => w.toLowerCase()));
+  return {
+    id: d.id,
+    name: d.name,
+    adult: d.adult ?? false,
+    pairs: d.pairs.map(([main, imposter]) => ({ main, imposter })),
+    words,
+    hardWords: unique([...split(d.hard), ...split(HARD_WORDS[d.id])]).filter((w) => !own.has(w.toLowerCase())),
+  };
+});
 
 export function getCategory(id: string): Category | undefined {
   return categories.find((c) => c.id === id);
@@ -486,7 +505,7 @@ export function parseCategoryIds(raw: unknown): string[] | null {
   return out;
 }
 
-/** Alle Wörter der gewählten Kategorien in einem Topf (ohne Dubletten). */
-export function wordsOf(ids: string[]): string[] {
-  return [...new Set(ids.flatMap((id) => getCategory(id)?.words ?? []))];
+/** Alle Wörter der gewählten Kategorien in einem Topf (ohne Dubletten); mit `hard` auch die schweren Begriffe. */
+export function wordsOf(ids: string[], hard = false): string[] {
+  return [...new Set(ids.flatMap((id) => (hard ? [...(getCategory(id)?.words ?? []), ...(getCategory(id)?.hardWords ?? [])] : (getCategory(id)?.words ?? []))))];
 }

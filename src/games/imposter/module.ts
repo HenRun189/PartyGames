@@ -11,6 +11,8 @@ export type ImposterOptions = {
   mode: Mode;
   /** Tipp für den Imposter; wirkt nur im Wort-Modus. */
   hint: boolean;
+  /** Auch schwere Begriffe (nur Wort-Modus). */
+  hard: boolean;
   /** Diskussionszeit in Sekunden (10–600), `null` = aus. */
   roundTimer: number | null;
 };
@@ -31,6 +33,7 @@ export const DEFAULT_IMPOSTER_OPTIONS: ImposterOptions = {
   categoryIds: DEFAULT_CATEGORY_IDS,
   mode: "question",
   hint: true,
+  hard: false,
   roundTimer: null,
 };
 
@@ -59,12 +62,14 @@ export const imposterModule: GameModule<GameState, ImposterAction, PlayerView, I
     const categoryIds = parseCategoryIds(m.categoryIds ?? d.categoryIds);
     const mode = m.mode ?? d.mode;
     const hint = m.hint ?? d.hint;
+    const hard = m.hard ?? d.hard;
     const roundTimer = m.roundTimer === undefined ? d.roundTimer : m.roundTimer;
     if (categoryIds === null) return null;
     if (mode !== "question" && mode !== "word") return null;
     if (typeof hint !== "boolean") return null;
+    if (typeof hard !== "boolean") return null;
     if (!isValidRoundTimer(roundTimer)) return null;
-    return { categoryIds, mode, hint, roundTimer };
+    return { categoryIds, mode, hint, hard, roundTimer };
   },
 
   randomOptions: (rng) => ({ ...DEFAULT_IMPOSTER_OPTIONS, categoryIds: randomCategoryIds(rng) }),
@@ -96,7 +101,7 @@ export const imposterModule: GameModule<GameState, ImposterAction, PlayerView, I
   create(players, options, rng, now) {
     const cats = options.categoryIds.flatMap((id) => getCategory(id) ?? []);
     if (cats.length === 0) throw new Error("Keine Kategorie gewählt.");
-    const { pair, categoryName } = pickFromCategories(cats, options.mode, rng);
+    const { pair, categoryName } = pickFromCategories(cats, options.mode, rng, options.hard);
     return createGame(
       players,
       pair,

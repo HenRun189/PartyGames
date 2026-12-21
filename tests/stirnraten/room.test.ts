@@ -147,8 +147,8 @@ describe("Stirnraten-Modul: Eingaben", () => {
   const m = stirnratenModule;
 
   test("Optionen: Standard, Teilangaben und ungueltige Werte", () => {
-    expect(m.parseOptions(undefined)).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 });
-    expect(m.parseOptions({ seconds: 90 })).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 90, rounds: 1 });
+    expect(m.parseOptions(undefined)).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1, hard: false });
+    expect(m.parseOptions({ seconds: 90 })).toEqual({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 90, rounds: 1, hard: false });
     for (const bad of [null, 5, "x", [], { rounds: 4 }, { categoryIds: ["nix"] }, { seconds: "60" }]) {
       expect(m.parseOptions(bad), JSON.stringify(bad)).toBeNull();
     }
@@ -168,7 +168,7 @@ describe("Stirnraten-Modul: Eingaben", () => {
     expect(m.parseOptions({ categoryIds: ["tiere", "essen"] })?.categoryIds).toEqual(["tiere", "essen"]);
     const s = m.create(
       [{ id: "a", name: "A" }, { id: "b", name: "B" }],
-      { categoryIds: ["tiere", "essen"], seconds: 30, rounds: 1 },
+      { categoryIds: ["tiere", "essen"], seconds: 30, rounds: 1, hard: false },
       () => 0,
       0,
     );

@@ -3,7 +3,7 @@ import type { GameModule } from "../types";
 import { MAX_PLAYERS, MIN_PLAYERS, createGame, deadline, reduce, viewFor } from "./engine";
 import type { Action, Options, State, View } from "./types";
 
-export const DEFAULT_STIRNRATEN_OPTIONS: Options = { categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1 };
+export const DEFAULT_STIRNRATEN_OPTIONS: Options = { categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, rounds: 1, hard: false };
 
 export const SECONDS_CHOICES = [30, 60, 90] as const;
 export const MIN_SECONDS = 10;
@@ -35,10 +35,12 @@ export const stirnratenModule: GameModule<State, Action, View, Options> = {
     const categoryIds = parseCategoryIds(m.categoryIds ?? d.categoryIds);
     const seconds = m.seconds === undefined ? d.seconds : m.seconds;
     const rounds = m.rounds ?? d.rounds;
+    const hard = m.hard ?? d.hard;
     if (categoryIds === null) return null;
     if (!isValidSeconds(seconds)) return null;
     if (rounds !== 1 && rounds !== 2 && rounds !== 3) return null;
-    return { categoryIds, seconds, rounds };
+    if (typeof hard !== "boolean") return null;
+    return { categoryIds, seconds, rounds, hard };
   },
 
   randomOptions: (rng) => ({ ...DEFAULT_STIRNRATEN_OPTIONS, categoryIds: randomCategoryIds(rng) }),
@@ -63,7 +65,7 @@ export const stirnratenModule: GameModule<State, Action, View, Options> = {
   },
 
   create(players, options, rng, now) {
-    const words = wordsOf(options.categoryIds);
+    const words = wordsOf(options.categoryIds, options.hard);
     if (words.length === 0) throw new Error("Keine Kategorie gewählt.");
     return createGame(players, options, words, rng, now);
   },

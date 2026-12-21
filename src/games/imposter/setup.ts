@@ -7,10 +7,11 @@ export function pickFromCategories(
   cats: Category[],
   mode: Mode,
   rng: () => number,
+  hard = false,
 ): { pair: QuestionPair; categoryName: string } {
   const pool = cats.flatMap((c) =>
     mode === "word"
-      ? c.words.map((w) => ({ pair: wordToPair(w), categoryName: c.name }))
+      ? (hard ? [...c.words, ...c.hardWords] : c.words).map((w) => ({ pair: wordToPair(w), categoryName: c.name }))
       : c.pairs.map((pair) => ({ pair, categoryName: c.name })),
   );
   return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];

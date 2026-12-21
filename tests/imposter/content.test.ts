@@ -25,10 +25,23 @@ describe("imposter content", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("alle erwarteten Kategorien existieren, nur 18plus ist adult", () => {
+  test("alle erwarteten Kategorien existieren, nur die drei 18+-Modi sind adult", () => {
     for (const id of normalIds) expect(getCategory(id)?.adult, id).toBe(false);
-    expect(getCategory("18plus")?.adult).toBe(true);
-    expect(categories.filter((c) => c.adult)).toHaveLength(1);
+    expect(categories.filter((c) => c.adult).map((c) => c.id).sort()).toEqual(["18flirt", "18freaky", "18plus"]);
+  });
+
+  test("grosse Bibliothek: jede Kategorie hat viele Woerter und eigene schwere Begriffe", () => {
+    for (const c of categories) {
+      expect(c.words.length, `${c.id} words`).toBeGreaterThanOrEqual(35);
+      expect(c.hardWords.length, `${c.id} hardWords`).toBeGreaterThanOrEqual(20);
+      expect(new Set(c.hardWords).size, `${c.id} hard unique`).toBe(c.hardWords.length);
+      const normal = new Set(c.words.map((w) => w.toLowerCase()));
+      for (const w of c.hardWords) expect(normal.has(w.toLowerCase()), `${c.id}: ${w} doppelt`).toBe(false);
+    }
+  });
+
+  test("neue Party-Kategorien sind da", () => {
+    for (const id of ["internet", "feste", "fail", "18flirt", "18freaky"]) expect(getCategory(id), id).toBeDefined();
   });
 
   test("keine doppelten Woerter oder Hauptfragen pro Kategorie", () => {

@@ -19,14 +19,14 @@ import {
 import type { TiltEvent } from "@/lib/tilt";
 import { useTilt } from "@/lib/useTilt";
 
-type Settings = { categoryIds: string[]; seconds: number };
+type Settings = { categoryIds: string[]; seconds: number; hard: boolean };
 
 /**
  * Stirnraten auf einem Handy: keine Namen, keine Punkte. Zeit und Kategorien wählen, Handy an die
  * Stirn, die anderen erklären. Danach Ergebnisliste und „Nochmal“ für den Nächsten.
  */
 export default function LocalStirnratenPage() {
-  const [settings, setSettings] = useState<Settings>({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60 });
+  const [settings, setSettings] = useState<Settings>({ categoryIds: DEFAULT_CATEGORY_IDS, seconds: 60, hard: false });
   const [game, setGame] = useState<SoloState | null>(null);
   const [flash, setFlash] = useState<TiltEvent | null>(null);
 
@@ -69,7 +69,7 @@ export default function LocalStirnratenPage() {
   async function start() {
     // iOS fragt beim ersten Mal nach den Bewegungssensoren; das muss aus dem Tipp heraus passieren.
     if (tilt.support === "needsPermission") await tilt.request();
-    const g = game ?? createSolo(settings.seconds, wordsOf(settings.categoryIds), Math.random);
+    const g = game ?? createSolo(settings.seconds, wordsOf(settings.categoryIds, settings.hard), Math.random);
     setGame(soloReduce(g, { type: "start" }, Date.now()));
   }
 
@@ -102,6 +102,8 @@ export default function LocalStirnratenPage() {
               <CategoriesPicker
                 selected={settings.categoryIds}
                 onChange={(categoryIds) => setSettings({ ...settings, categoryIds })}
+                hard={settings.hard}
+                onHardChange={(hard) => setSettings({ ...settings, hard })}
               />
             </Card>
             <p className="text-center text-sm text-neutral-500">

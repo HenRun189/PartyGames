@@ -371,10 +371,10 @@ describe("Module: Optionen und Aktionen", () => {
   });
 
   test("Wort-Modus + Tipp: nur der Imposter bekommt den Kategorienamen; Fragen-Modus ohne Tipp", () => {
-    const word = m.create(players, { categoryIds: ["tiere", "essen"], mode: "word", hint: true, roundTimer: null }, () => 0, T);
+    const word = m.create(players, { categoryIds: ["tiere", "essen"], mode: "word", hint: true, hard: false, roundTimer: null }, () => 0, T);
     expect(viewFor(word, "p0").myHint).toBe("Tiere");
     expect(JSON.stringify(viewFor(word, "p1"))).not.toContain("Tiere");
-    const q = m.create(players, { categoryIds: ["tiere"], mode: "question", hint: true, roundTimer: null }, () => 0, T);
+    const q = m.create(players, { categoryIds: ["tiere"], mode: "question", hint: true, hard: false, roundTimer: null }, () => 0, T);
     for (const p of players) expect(viewFor(q, p.id).myHint).toBe("");
   });
 
